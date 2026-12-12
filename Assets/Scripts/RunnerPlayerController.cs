@@ -46,8 +46,12 @@ public sealed class RunnerPlayerController : MonoBehaviour
     private bool isPitDead;
     private float spinTimer;
     private float spinCooldownTimer;
+    private float jumpTakeoffTimer;
     private Quaternion visualRestRotation = Quaternion.identity;
     private Vector3 startPosition;
+    private Vector3 steepWallNormal;
+    private bool hasSteepWallContact;
+    private MaterialPropertyBlock flashMpb;
 
 #if UNITY_EDITOR
     private bool editorInputOverride;
@@ -151,13 +155,17 @@ public sealed class RunnerPlayerController : MonoBehaviour
 
     private bool IsGrounded()
     {
-        if (groundCheck == null) return false;
-        return Physics.CheckSphere(
-            groundCheck.position,
-            0.14f,
-            ground,
-            QueryTriggerInteraction.Ignore
-        );
+        if (jumpTakeoffTimer > 0f) return false;
+        Vector3 origin = groundCheck != null
+            ? groundCheck.position + Vector3.up * 0.35f
+            : transform.position + Vector3.down * 0.45f;
+
+        if (Physics.SphereCast(origin, 0.26f, Vector3.down, out RaycastHit hit, 0.48f, ground, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.normal.y >= 0.55f)
+                return true;
+        }
+        return groundCheck != null && Physics.CheckSphere(groundCheck.position, 0.16f, ground, QueryTriggerInteraction.Ignore);
     }
 
     private void Update()
@@ -191,8 +199,8 @@ public sealed class RunnerPlayerController : MonoBehaviour
         else
 #endif
         {
-            horizontalInput = Input.GetAxis("Horizontal");
-            verticalInput = Input.GetAxis("Vertical");
+            horizontalInput = Input.GetAxisRaw("Horizontal");
+            verticalInput = Input.GetAxisRaw("Vertical");
 
             if (Input.GetButtonDown("Jump"))
                 jumpRequested = true;
@@ -272,22 +280,42 @@ public sealed class RunnerPlayerController : MonoBehaviour
         Vector3 movement = new Vector3(horizontalInput, 0f, verticalInput);
         movement = Vector3.ClampMagnitude(movement, 1f);
 
-        // Player Movement (same speed on ground and in air)
+        if (jumpTakeoffTimer > 0f)
+            jumpTakeoffTimer = Mathf.Max(0f, jumpTakeoffTimer - Time.fixedDeltaTime);
+
+        Vector3 horizVel = movement * moveSpeed;
+
+        // Ground Check and Coyote Time (allows smooth uphill velocity while grounded)
+        bool floorBelow = IsGrounded();
+        grounded = floorBelow && body.linearVelocity.y <= 3.6f;
+
+        // Prevent capsule wedging/hovering mid-air when pressing against steep canyon walls
+        if (!grounded && hasSteepWallContact)
+        {
+            Vector3 flatWall = new Vector3(steepWallNormal.x, 0f, steepWallNormal.z);
+            if (flatWall.sqrMagnitude > 0.001f)
+            {
+                flatWall.Normalize();
+                float intoWall = Vector3.Dot(horizVel, flatWall);
+                if (intoWall < 0f)
+                    horizVel -= flatWall * intoWall;
+            }
+        }
+        hasSteepWallContact = false;
+
+        // Player Movement (same horizontal speed target on ground and in air)
         body.linearVelocity = new Vector3(
-            movement.x * moveSpeed,
+            horizVel.x,
             body.linearVelocity.y,
-            movement.z * moveSpeed
+            horizVel.z
         );
 
-        // Character Rotation (Lab 6 Slerp toward movement; V2 Crash_Spin clip drives visual spin rotation cleanly)
+        // Character Rotation (Lab 6 Slerp toward movement; spin clip drives spin rotation cleanly)
         if (crashModel != null && !IsSpinning && movement.sqrMagnitude > 0.01f)
         {
             Quaternion targetRot = Quaternion.LookRotation(movement.normalized, Vector3.up);
             crashModel.rotation = Quaternion.Slerp(crashModel.rotation, targetRot, Time.fixedDeltaTime * rotationSpeed);
         }
-
-        // Ground Check and Coyote Time
-        grounded = IsGrounded() && body.linearVelocity.y <= 0.05f;
 
         if (grounded)
             coyoteCounter = coyoteTime;
@@ -303,6 +331,7 @@ public sealed class RunnerPlayerController : MonoBehaviour
                 body.linearVelocity.z
             );
 
+            jumpTakeoffTimer = 0.14f;
             coyoteCounter = 0f;
             grounded = false;
             canCutJump = true;
@@ -421,6 +450,21 @@ public sealed class RunnerPlayerController : MonoBehaviour
         }
     }
 
+    private void OnCollisionStay(Collision collision)
+    {
+        if (((1 << collision.gameObject.layer) & ground.value) == 0) return;
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            Vector3 n = collision.GetContact(i).normal;
+            if (n.y < 0.55f)
+            {
+                steepWallNormal = n;
+                hasSteepWallContact = true;
+                break;
+            }
+        }
+    }
+
     private void OnTriggerEnter(Collider other)
     {
         if (isDead) return;
@@ -527,10 +571,34 @@ public sealed class RunnerPlayerController : MonoBehaviour
     private void UpdateProtectionBlink()
     {
         if (modelRenderers == null || modelRenderers.Length == 0) return;
-        bool visible = true;
-        if (game != null && game.IsProtected && !isDead)
-            visible = Mathf.FloorToInt(Time.time * 16f) % 2 == 0;
-        SetModelVisible(visible);
+        bool prot = game != null && game.IsProtected && !isDead;
+        if (!prot)
+        {
+            if (flashMpb != null)
+            {
+                flashMpb.Clear();
+                for (int i = 0; i < modelRenderers.Length; i++)
+                {
+                    if (modelRenderers[i] != null)
+                        modelRenderers[i].SetPropertyBlock(null);
+                }
+            }
+            SetModelVisible(true);
+            return;
+        }
+
+        if (flashMpb == null) flashMpb = new MaterialPropertyBlock();
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 28f);
+        Color tint = Color.Lerp(Color.white, new Color(1.0f, 0.85f, 0.45f, 1f), pulse);
+        for (int i = 0; i < modelRenderers.Length; i++)
+        {
+            Renderer r = modelRenderers[i];
+            if (r == null) continue;
+            r.enabled = true;
+            flashMpb.SetColor("_Color", tint);
+            flashMpb.SetColor("_EmissionColor", new Color(0.45f, 0.25f, 0.05f) * pulse);
+            r.SetPropertyBlock(flashMpb);
+        }
     }
 
     private void SetModelVisible(bool visible)

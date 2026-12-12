@@ -162,10 +162,11 @@ public sealed class CrashCrate : MonoBehaviour
         fuseLit = true;
         EnsureTntVisuals();
 
+        bool hasFaceTextures = tntLabelRenderer != null && tntCountdownTextures != null && tntCountdownTextures.Length > 0;
         if (dangerCircle != null)
             dangerCircle.SetActive(true);
         if (countdownText != null)
-            countdownText.gameObject.SetActive(true);
+            countdownText.gameObject.SetActive(!hasFaceTextures);
 
         float remaining = tntFuseDuration;
         int lastSecond = -1;
@@ -225,7 +226,7 @@ public sealed class CrashCrate : MonoBehaviour
             GameObject circle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             circle.name = "DangerCircle";
             circle.transform.SetParent(transform, false);
-            circle.transform.localPosition = new Vector3(0f, -0.47f, 0f);
+            circle.transform.localPosition = new Vector3(0f, -0.42f, 0f);
             circle.transform.localScale = new Vector3(explosionRadius * 2f, 0.02f, explosionRadius * 2f);
             Destroy(circle.GetComponent<Collider>());
 

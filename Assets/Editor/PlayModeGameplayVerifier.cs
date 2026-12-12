@@ -282,6 +282,11 @@ public sealed class GameplayVerifierDriver : MonoBehaviour
         player = FindAnyObjectByType<RunnerPlayerController>();
         game = RunnerGame.Instance;
         camFollow = FindAnyObjectByType<RunnerCameraFollow>();
+        foreach (CrashCrate c in FindObjectsByType<CrashCrate>(FindObjectsInactive.Include))
+        {
+            s8InitialAllCrates++;
+            if (c.Type != CrateType.Nitro) s8InitialNonNitroCrates++;
+        }
         if (player != null)
         {
             playerRb = player.GetComponent<Rigidbody>();
@@ -966,7 +971,7 @@ public sealed class GameplayVerifierDriver : MonoBehaviour
         bool resetOk = PlayerPrefs.GetInt(RunnerGame.KeyLives, 0) == 3
             && PlayerPrefs.GetInt(RunnerGame.KeyGemPrefix + 1, -1) == 0;
 
-        bool nitroExcluded = game != null && game.TotalCountedCrates == 10;
+        bool nitroExcluded = game != null && game.TotalCountedCrates == s8InitialNonNitroCrates && s8InitialAllCrates > s8InitialNonNitroCrates && game.TotalCountedCrates >= 10;
 
         PlayerPrefs.SetInt(RunnerGame.KeyHasSave, prevHasSave);
         PlayerPrefs.SetInt(RunnerGame.KeyLives, prevLives);
@@ -974,9 +979,11 @@ public sealed class GameplayVerifierDriver : MonoBehaviour
         PlayerPrefs.Save();
 
         bool ok = savedOk && resetOk && nitroExcluded;
-        RecordCheck($"SCENARIO 8 Save/Gem: savedOk={savedOk} resetOk={resetOk} countedCrates={game?.TotalCountedCrates}/10", ok);
+        RecordCheck($"SCENARIO 8 Save/Gem: savedOk={savedOk} resetOk={resetOk} countedCrates={game?.TotalCountedCrates}/{s8InitialNonNitroCrates} (all={s8InitialAllCrates})", ok);
         AdvancePhase();
     }
+
+    private int s8InitialAllCrates, s8InitialNonNitroCrates;
 
     // ---------------- Helpers ----------------
     private static float TrailXAtZ(float z)

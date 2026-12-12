@@ -19,6 +19,7 @@ public sealed class RunnerCrabPatrol : MonoBehaviour
 
     [Header("Visuals")]
     [SerializeField] private Transform visual;
+    [SerializeField] private LayerMask groundMask = 1 << 6;
 
     private Rigidbody body;
     private BoxCollider boxCollider;
@@ -57,10 +58,22 @@ public sealed class RunnerCrabPatrol : MonoBehaviour
             worldPointB = transform.position + fallbackPatrolOffset * 0.5f;
         }
 
-        transform.position = worldPointA;
-        body.position = worldPointA;
+        Vector3 snappedStart = SnapToGround(worldPointA);
+        transform.position = snappedStart;
+        body.position = snappedStart;
         currentTarget = worldPointB;
         movingToB = true;
+    }
+
+    private Vector3 SnapToGround(Vector3 p)
+    {
+        int mask = groundMask.value != 0 ? groundMask.value : (1 << 6);
+        if (Physics.Raycast(p + Vector3.up * 1.4f, Vector3.down, out RaycastHit hit, 3.2f, mask, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.normal.y >= 0.55f)
+                p.y = hit.point.y;
+        }
+        return p;
     }
 
     private void FixedUpdate()
@@ -78,7 +91,10 @@ public sealed class RunnerCrabPatrol : MonoBehaviour
             return;
         }
 
-        Vector3 nextPos = Vector3.MoveTowards(body.position, currentTarget, patrolSpeed * Time.fixedDeltaTime);
+        Vector3 flatTarget = new Vector3(currentTarget.x, body.position.y, currentTarget.z);
+        Vector3 nextPos = Vector3.MoveTowards(body.position, flatTarget, patrolSpeed * Time.fixedDeltaTime);
+        Vector3 snapped = SnapToGround(nextPos);
+        nextPos.y = Mathf.Lerp(body.position.y, snapped.y, Time.fixedDeltaTime * 16f);
         float dirSign = Mathf.Sign(currentTarget.x - body.position.x);
         if (visual != null)
         {
@@ -90,7 +106,8 @@ public sealed class RunnerCrabPatrol : MonoBehaviour
         body.MovePosition(nextPos);
         UpdateAnimator(true);
 
-        if (Vector3.Distance(nextPos, currentTarget) < 0.05f)
+        float xzDist = Vector2.Distance(new Vector2(nextPos.x, nextPos.z), new Vector2(currentTarget.x, currentTarget.z));
+        if (xzDist < 0.05f)
         {
             pauseTimer = pauseDuration;
             movingToB = !movingToB;

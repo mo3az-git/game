@@ -277,7 +277,7 @@ public static class BuildEnvironmentsV3
                         dcGo.transform.SetParent(root.transform, false);
                         dc = dcGo.transform;
                     }
-                    dc.localPosition = new Vector3(0f, -0.51f, 0f);
+                    dc.localPosition = new Vector3(0f, -0.42f, 0f);
                     dc.localScale = new Vector3(2.9f, 0.02f, 2.9f);
                     Renderer dcR = dc.GetComponent<Renderer>();
                     if (dcR != null && dangerMat != null)
@@ -396,6 +396,17 @@ public static class BuildEnvironmentsV3
             if (mr.gameObject.name.ToLowerInvariant().Contains("gem"))
                 mr.sharedMaterial = clearGemMat;
         }
+        Transform finishLabel = finishRoot.transform.Find("FinishLabel");
+        if (finishLabel != null)
+        {
+            finishLabel.localPosition = new Vector3(0f, 1.85f, 0f);
+            TextMesh labelTm = finishLabel.GetComponent<TextMesh>();
+            if (labelTm != null)
+            {
+                labelTm.fontSize = 40;
+                labelTm.characterSize = 0.09f;
+            }
+        }
         PrefabUtility.SaveAsPrefabAsset(finishRoot, finishPath);
         PrefabUtility.UnloadPrefabContents(finishRoot);
 
@@ -498,8 +509,9 @@ public static class BuildEnvironmentsV3
                     }
                     else if (texName.Contains("f83a0a5b"))
                     {
+                        if (extMat.HasProperty("_Color")) extMat.SetColor("_Color", new Color(0.84f, 0.94f, 1.0f, 0.72f));
                         if (extMat.HasProperty("_Mode")) extMat.SetFloat("_Mode", 2f);
-                        if (extMat.HasProperty("_Glossiness")) extMat.SetFloat("_Glossiness", 0.45f);
+                        if (extMat.HasProperty("_Glossiness")) extMat.SetFloat("_Glossiness", 0.62f);
                         extMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
                         extMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
                         extMat.SetInt("_ZWrite", 0);
@@ -543,6 +555,7 @@ public static class BuildEnvironmentsV3
 
                 float avgY = (w0.y + w1.y + w2.y) / 3f;
                 if (avgY < worldMinY || avgY > worldMaxY) continue;
+                float avgZ = (w0.z + w1.z + w2.z) / 3f;
 
                 Vector3 n = Vector3.Cross(w1 - w0, w2 - w0);
                 float mag = n.magnitude;
@@ -552,6 +565,10 @@ public static class BuildEnvironmentsV3
                 // Keep walkable floor/slope triangles (|ny| >= 0.48) OR steep barrier walls below canopy height
                 bool isFloor = Mathf.Abs(nu.y) >= 0.48f;
                 if (!isFloor && avgY > worldMaxY - 0.8f) continue;
+                // Exclude fortress doorway lintel caps (Z=56..63) and upper bend overhangs (Z=82..89)
+                if (avgZ >= 56f && avgZ <= 63f && avgY > 2.65f) continue;
+                if (avgZ >= 82f && avgZ <= 89f && avgY > 3.20f) continue;
+                if (!isFloor && nu.y < -0.25f && avgY > worldMinY + 0.5f) continue;
 
                 int baseIdx = outVerts.Count;
                 outVerts.Add(invRoot.MultiplyPoint3x4(w0));
@@ -952,59 +969,111 @@ public static class BuildEnvironmentsV3
 
         float cHalf = CrateSize * 0.5f;
 
-        if (propCrate != null) SpawnScaled(propCrate, sceneryRoot.transform, "ArcticSupplyCrate_Start", new Vector3(-2.4f, startY + 0.52f, 3.8f), new Vector3(0f, 16f, 0f), Vector3.one);
+        if (propCrate != null) SpawnScaled(propCrate, sceneryRoot.transform, "ArcticSupplyCrate_Start", new Vector3(-1.60f, SurfaceYAt(-1.60f, 2.2f, startY) + 0.52f, 2.2f), new Vector3(0f, 16f, 0f), Vector3.one);
 
         CreatePrompt(promptsRoot.transform, new Vector3(0f, startY + 1f, 3.0f), new Vector3(9f, 3f, 2f),
-            "Arctic Antics: Spin/Stomp Crates & Crabs, dodge Green Nitro, hold Space for high jump!", 4.5f);
+            "Arctic Antics: Spin/Stomp Crates & Crabs, dodge Green Nitro, hold Space for high jump!", 2.5f);
 
-        // 1. Opening Canyon Crates, Crab 1 & Wumpa line on arctic.obj snow road
+        // Opening Wumpa breadcrumb line leading into staggered crates
+        foreach (float wz in new[] { 4.2f, 5.8f, 7.4f })
+        {
+            float wx = XAt(wz);
+            Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(wx, SurfaceYAt(wx, wz, startY) + 0.85f, wz), Vector3.zero);
+        }
+        float x7 = XAt(7.0f) + 1.4f;
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x7, SurfaceYAt(x7, 7.0f, startY) + cHalf, 7.0f), Vector3.zero);
+
+        // 1. Opening Canyon Crates (staggered lanes), Crab 1 & Wumpa line on arctic.obj snow road
         float x10 = XAt(10f); float y10 = SurfaceYAt(x10, 10f, 0.2f);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x10 - 1.8f, y10 + cHalf, 10f), Vector3.zero);
-        Spawn(crateBasic, cratesRoot.transform, new Vector3(x10, y10 + cHalf, 10f), Vector3.zero);
-        Spawn(crateAku, cratesRoot.transform, new Vector3(x10 + 1.8f, y10 + cHalf, 10f), Vector3.zero);
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x10 - 1.5f, SurfaceYAt(x10 - 1.5f, 9.5f, y10) + cHalf, 9.5f), Vector3.zero);
+        Spawn(crateBasic, cratesRoot.transform, new Vector3(x10 + 0.2f, SurfaceYAt(x10 + 0.2f, 11.2f, y10) + cHalf, 11.2f), Vector3.zero);
+        Spawn(crateAku, cratesRoot.transform, new Vector3(x10 + 1.6f, SurfaceYAt(x10 + 1.6f, 12.8f, y10) + cHalf, 12.8f), Vector3.zero);
+
+        foreach (float wz in new[] { 14.2f, 15.6f, 17.0f, 18.4f })
+        {
+            float wx = XAt(wz);
+            Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(wx, SurfaceYAt(wx, wz, y10) + 0.85f, wz), Vector3.zero);
+        }
+        float x16 = XAt(16.5f); float y16 = SurfaceYAt(x16, 16.5f, y10);
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x16 - 1.5f, SurfaceYAt(x16 - 1.5f, 16.5f, y16) + cHalf, 16.5f), Vector3.zero);
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x16 + 1.5f, SurfaceYAt(x16 + 1.5f, 16.5f, y16) + cHalf, 16.5f), Vector3.zero);
 
         float x20 = XAt(20f); float y20 = SurfaceYAt(x20, 20f, 0.4f);
         SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x20, y20, 20f), new Vector3(4.0f, 0f, 0f), 2.6f);
+        float x23 = XAt(23f) - 1.4f;
         if (redGemPrefab != null)
-            Spawn(redGemPrefab, sceneryRoot.transform, new Vector3(x20 - 3.0f, y20 + 1.3f, 23f), Vector3.zero);
+            Spawn(redGemPrefab, sceneryRoot.transform, new Vector3(x23, SurfaceYAt(x23, 23f, y20) + 0.85f, 23f), Vector3.zero);
+
+        foreach (float wz in new[] { 21.5f, 23.0f, 24.5f, 26.0f })
+        {
+            float wx = XAt(wz) + 0.5f;
+            Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(wx, SurfaceYAt(wx, wz, y20) + 0.85f, wz), Vector3.zero);
+        }
+        float x25 = XAt(25f) - 1.3f;
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x25, SurfaceYAt(x25, 25f, y20) + cHalf, 25f), Vector3.zero);
 
         // Hurdle jump arc over Nitro hazard in log-chute bend
         float x30 = XAt(30f); float y30 = SurfaceYAt(x30, 30f, 0.7f);
         Spawn(crateNitro, cratesRoot.transform, new Vector3(x30, y30 + cHalf, 30f), Vector3.zero);
         SpawnWumpaArc(wumpaPrefab, fruitRoot.transform, new Vector3(x30, y30 + 1.3f, 27.6f), new Vector3(0f, 0f, 1.25f), 5, 1.4f);
 
+        foreach (float wz in new[] { 34.0f, 35.2f, 36.4f, 37.6f })
+        {
+            float wx = XAt(wz);
+            Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(wx, SurfaceYAt(wx, wz, y30) + 0.85f, wz), Vector3.zero);
+        }
+        float x35 = XAt(35.5f) - 1.4f; float y35 = SurfaceYAt(x35, 35.5f, y30);
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x35, y35 + cHalf, 35.5f), Vector3.zero);
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x35, y35 + cHalf + CrateSize, 35.5f), Vector3.zero);
+
         // 2. Snow Bend Wumpa Breadcrumbs & Mid Canyon Checkpoint before the stone archway
         CreatePrompt(promptsRoot.transform, new Vector3(XAt(38f), SurfaceYAt(XAt(38f), 38f, 0.7f) + 1f, 38f), new Vector3(10f, 3f, 2f),
-            "Smash the Checkpoint Crate (C) and follow the gorge through the fortress gate!", 4f);
-        foreach (float gz in new[] { 39f, 43f, 47f, 51f })
+            "Smash the Checkpoint Crate (C) and follow the gorge through the fortress gate!", 2.5f);
+        foreach (float gz in new[] { 39f, 40.5f, 42f, 43.5f, 45f, 46.5f, 48f, 49.5f, 51f })
         {
             float gx = XAt(gz);
             Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(gx, SurfaceYAt(gx, gz, 1.0f) + 0.9f, gz), Vector3.zero);
         }
         float x45 = XAt(45f); float y45 = SurfaceYAt(x45, 45f, 0.9f);
         SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x45, y45, 45f), new Vector3(3.8f, 0f, 0f), 2.8f);
+        float x48 = XAt(48.5f) + 1.4f;
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x48, SurfaceYAt(x48, 48.5f, y45) + cHalf, 48.5f), Vector3.zero);
 
         float x56 = XAt(56f); float y56 = SurfaceYAt(x56, 56f, 1.1f);
         Spawn(crateCheck, cratesRoot.transform, new Vector3(x56, y56 + cHalf, 56f), Vector3.zero);
-        Spawn(crateBasic, cratesRoot.transform, new Vector3(x56 - 1.8f, y56 + cHalf, 56f), Vector3.zero);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x56 + 1.8f, y56 + cHalf, 56f), Vector3.zero);
+        float x53 = XAt(53.5f) - 1.3f;
+        Spawn(crateBasic, cratesRoot.transform, new Vector3(x53, SurfaceYAt(x53, 53.5f, y56) + cHalf, 53.5f), Vector3.zero);
+        float x56r = XAt(56.5f) + 1.3f;
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x56r, SurfaceYAt(x56r, 56.5f, y56) + cHalf, 56.5f), Vector3.zero);
         if (propProt != null)
-            SpawnScaled(propProt, sceneryRoot.transform, "ArcticFortressArmoredCrate", new Vector3(x56 - 3.0f, y56 + 0.55f, 54.5f), new Vector3(0f, 22f, 0f), Vector3.one);
+        {
+            float xArm = XAt(54.2f) + 1.8f;
+            SpawnScaled(propProt, sceneryRoot.transform, "ArcticFortressArmoredCrate", new Vector3(xArm, SurfaceYAt(xArm, 54.2f, y56) + 0.55f, 54.2f), new Vector3(0f, -22f, 0f), Vector3.one);
+        }
 
         if (blueGemPrefab != null)
-            Spawn(blueGemPrefab, sceneryRoot.transform, new Vector3(x56 + 2.5f, y56 + 1.1f, 57f), Vector3.zero);
+            Spawn(blueGemPrefab, sceneryRoot.transform, new Vector3(x56 + 1.4f, SurfaceYAt(x56 + 1.4f, 57f, y56) + 0.85f, 57f), Vector3.zero);
 
         // 3. Upper Gorge Gauntlet beyond the stone doorway (Nitro, TNT + Basic chain, Wumpa trail, Crab)
+        foreach (float gz in new[] { 58.2f, 59.8f, 61.4f, 63.0f, 64.6f, 66.2f, 67.8f })
+        {
+            float gx = XAt(gz);
+            Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(gx, SurfaceYAt(gx, gz, y56) + 0.9f, gz), Vector3.zero);
+        }
+        float x64 = XAt(64f) + 1.3f; float y64 = SurfaceYAt(x64, 64f, 1.3f);
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x64, y64 + cHalf, 64f), Vector3.zero);
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x64, y64 + cHalf + CrateSize, 64f), Vector3.zero);
+
         CreatePrompt(promptsRoot.transform, new Vector3(XAt(67f), SurfaceYAt(XAt(67f), 67f, 1.4f) + 1f, 67f), new Vector3(10f, 3f, 2f),
-            "Light TNT and step back! Dodge Green Nitro (excluded from Gem).", 4f);
+            "Light TNT and step back! Dodge Green Nitro (excluded from Gem).", 2.5f);
         float x70 = XAt(70f); float y70 = SurfaceYAt(x70, 70f, 1.4f);
         Spawn(crateNitro, cratesRoot.transform, new Vector3(x70 - 2.0f, y70 + cHalf, 70f), Vector3.zero);
         Spawn(crateTnt, cratesRoot.transform, new Vector3(x70 + 1.8f, y70 + cHalf, 71f), Vector3.zero);
         Spawn(crateBasic, cratesRoot.transform, new Vector3(x70 + 1.8f, y70 + cHalf, 72.3f), Vector3.zero);
 
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 8; i++)
         {
-            float wz = 75f + i * 1.6f;
+            float wz = 74.2f + i * 1.25f;
             float wx = XAt(wz);
             Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(wx, SurfaceYAt(wx, wz, y70) + 0.9f, wz), Vector3.zero);
         }
@@ -1012,10 +1081,16 @@ public static class BuildEnvironmentsV3
         float x85 = XAt(85f); float y85 = SurfaceYAt(x85, 85f, 2.0f);
         SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x85, y85, 85f), new Vector3(2.8f, 0f, 0f), 2.8f);
 
+        foreach (float gz in new[] { 86.5f, 87.7f, 88.9f, 91.2f, 92.2f, 93.2f })
+        {
+            float gx = XAt(gz);
+            Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(gx, SurfaceYAt(gx, gz, y85) + 0.9f, gz), Vector3.zero);
+        }
+
         // 4. Finish Sanctuary directly on arctic.obj overlook terrace
         float x90 = XAt(90f); float y90 = SurfaceYAt(x90, 90f, finishY);
         if (greenGemPrefab != null)
-            Spawn(greenGemPrefab, sceneryRoot.transform, new Vector3(x90 + 1.8f, y90 + 1.2f, 90f), Vector3.zero);
+            Spawn(greenGemPrefab, sceneryRoot.transform, new Vector3(x90 + 1.5f, SurfaceYAt(x90 + 1.5f, 90f, finishY) + 0.9f, 90f), Vector3.zero);
         Spawn(crateWumpa, cratesRoot.transform, new Vector3(x90 - 1.1f, y90 + cHalf, 90f), Vector3.zero);
         Spawn(crateLife, cratesRoot.transform, new Vector3(x90 + 0.5f, y90 + cHalf, 90f), Vector3.zero);
         Spawn(finishPrefab, null, new Vector3(finishX, finishY, 94.5f), Vector3.zero);
@@ -1103,6 +1178,10 @@ public static class BuildEnvironmentsV3
         sun.shadows = LightShadows.Soft;
         lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
         RenderSettings.sun = sun;
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Exponential;
+        RenderSettings.fogColor = new Color(0.76f, 0.88f, 0.98f);
+        RenderSettings.fogDensity = 0.0065f;
     }
 
     private static Camera CreateFollowCamera(Transform playerTf, Vector3 initialPos, Color skyColor, float lateralFollow = 0.72f, float maxLateral = 4.5f, Vector3? camOffset = null, float fov = 56f)
