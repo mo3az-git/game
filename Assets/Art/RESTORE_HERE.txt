@@ -1,0 +1,1 @@
+Place local third-party Art folders (ArcticAntics, Crates, AkuAku, Gems, Logo) here per ../../RESTORE_ASSETS.md before opening in Unity.

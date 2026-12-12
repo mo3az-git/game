@@ -1,0 +1,73 @@
+# Unity generated folders (never commit)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/scratch/
+
+# Visual Studio / Rider / VSCode / OS generated files
+.vs/
+.vscode/
+.idea/
+.gradle/
+ExportedObj/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+*.apk
+*.aab
+*.unitypackage
+*.app
+.DS_Store
+Thumbs.db
+
+# Credentials, license files, archives, temporary media & backups
+*.ulf
+*.lic
+*.key
+*.pem
+*.p12
+*.zip
+*.7z
+*.rar
+*.bak
+*Backup*/
+*_Backup*/
+crash_Data/
+
+# Copyrighted third-party commercial game-rip assets (Activision / Vicarious Visions /
+# Naughty Dog / Vivendi Universal / Traveler's Tales) excluded for public repo compliance.
+# See RESTORE_ASSETS.md to restore them locally or switch the repository to private.
+Assets/Art/AkuAku/
+Assets/Art/AkuAku.meta
+Assets/Art/ArcticAntics/
+Assets/Art/ArcticAntics.meta
+Assets/Art/Crates/
+Assets/Art/Crates.meta
+Assets/Art/Gems/
+Assets/Art/Gems.meta
+Assets/Art/Logo/
+Assets/Art/Logo.meta
+Assets/Resources/Art/
+Assets/Resources/Art.meta
