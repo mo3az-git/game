@@ -9,8 +9,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Builds all Crash Bandicoot project assets (Materials, Animations, AnimatorControllers,
-/// Prefabs using uploaded Crash models, MainMenu, Level1 N. Sanity Beach, Level2 Arctic Antics).
+/// Legacy Lab 1-6 initial bootstrap script (guarded once V2 animations and ArcticAntics are built).
+/// For ongoing scene/prefab configuration, use BuildEnvironmentsV3 and Inspector prefabs.
 /// </summary>
 public static class BuildCrashProject
 {
@@ -20,9 +20,10 @@ public static class BuildCrashProject
     [MenuItem("Crash/Rebuild All Project Scenes and Assets")]
     public static void BuildAll()
     {
-        if (AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Animations/Crash_Idle_Special.anim") != null)
+        if (AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Animations/Crash_Idle_Special.anim") != null
+            || AssetDatabase.LoadAssetAtPath<SceneAsset>("Assets/Scenes/ArcticAntics.unity") != null)
         {
-            Debug.LogWarning("[BuildCrashProject] Guarded: V2 animations and Phase 3 environments are active. Aborting legacy primitive rebuild to prevent overwriting CrashAnimator, V2 clips, or upgraded scenes. Use 'Crash/Integrate V2 Animations and Assets' or 'Crash/Build Phase 3 Environments' instead.");
+            Debug.LogWarning("[BuildCrashProject] Guarded: V2 animations and ArcticAntics scene are active. Aborting legacy primitive rebuild.");
             return;
         }
         EnsureFolders();
