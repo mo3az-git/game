@@ -17,6 +17,6 @@ All project source code (`Assets/Scripts/`, `Assets/Editor/`), scenes (`Assets/S
 
 1. Copy the supplied original asset folders back into the paths listed above from your local course package / archives (`Aku Aku.zip`, `Arctic Antics.zip`, `Crates.zip`, `Gems.zip`, `Logo.zip`, `resources/`).
 2. Open this project in Unity (`6000.6.9f1`) so Unity re-imports textures and meshes.
-3. Run the Editor setup menu item (`Crash Runner/Phase 3/...` or `Arctic Antics` map configurator in `Assets/Editor/`) to regenerate `ArcticWalkableCollider.asset` and oriented submeshes cleanly.
+3. Run the Editor setup menu item (`Crash Runner/Arctic Antics/2. Build Single-Level Project & Capture Screenshots`) in `Assets/Editor/BuildEnvironmentsV3.cs` to regenerate `ArcticWalkableCollider.asset` and oriented submeshes cleanly.
 
 *Alternatively, if the repository owner changes `https://github.com/mo3az-git/game` visibility to **Private** and removes the restricted-asset rules from `.gitignore`, those assets can be committed directly via Git LFS (`.gitattributes` is already configured).*

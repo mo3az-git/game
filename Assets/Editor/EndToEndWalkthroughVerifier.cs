@@ -150,7 +150,7 @@ public static class EndToEndWalkthroughVerifier
 
         foreach (Vector3 p in pts)
         {
-            if (GuidePoints.Count == 0 || p.z - GuidePoints[GuidePoints.Count - 1].z >= 2.2f)
+            if (GuidePoints.Count == 0 || p.z - GuidePoints[GuidePoints.Count - 1].z >= 1.5f)
                 GuidePoints.Add(p);
         }
     }
@@ -296,7 +296,19 @@ public static class EndToEndWalkthroughVerifier
             }
         }
 
-        // Route safely around Nitro crates and step past lit TNT boxes while spinning
+        // Route safely around Nitro crates and jump over ahead crabs if spin just ended
+        bool crabAheadNeedJump = false;
+        foreach (RunnerCrabPatrol crab in UnityEngine.Object.FindObjectsByType<RunnerCrabPatrol>())
+        {
+            if (crab == null || !crab.gameObject.activeInHierarchy) continue;
+            Vector3 cd = crab.transform.position - pos;
+            if (cd.z > 0.3f && cd.z < 3.4f && Mathf.Abs(cd.x) < 1.35f)
+            {
+                crabAheadNeedJump = true;
+                break;
+            }
+        }
+
         foreach (CrashCrate cc in UnityEngine.Object.FindObjectsByType<CrashCrate>())
         {
             if (cc == null || cc.IsBroken) continue;
@@ -313,7 +325,7 @@ public static class EndToEndWalkthroughVerifier
             }
         }
 
-        float horiz = Mathf.Clamp((targetX - pos.x) * 1.45f, -1f, 1f);
+        float horiz = Mathf.Clamp((targetX - pos.x) * 1.65f, -1f, 1f);
         float vert = 1.0f;
 
         Vector3 moveDir = new Vector3(horiz * 0.4f, 0f, 1f).normalized;
@@ -334,9 +346,13 @@ public static class EndToEndWalkthroughVerifier
                     needJump = true;
             }
 
-            if (stuckTimer > 0.65f && !roofOverhead)
-            {
+            if (crabAheadNeedJump && !roofOverhead)
                 needJump = true;
+
+            if (stuckTimer > 0.65f)
+            {
+                if (!roofOverhead) needJump = true;
+                horiz = Mathf.Clamp((finishX - pos.x) * 0.9f, -1f, 1f);
                 stuckTimer = 0f;
             }
         }

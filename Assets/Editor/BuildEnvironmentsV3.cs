@@ -1010,14 +1010,14 @@ public static class BuildEnvironmentsV3
         }
 
         float x85 = XAt(85f); float y85 = SurfaceYAt(x85, 85f, 2.0f);
-        SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x85, y85, 85f), new Vector3(3.8f, 0f, 0f), 3.0f);
+        SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x85, y85, 85f), new Vector3(2.8f, 0f, 0f), 2.8f);
 
         // 4. Finish Sanctuary directly on arctic.obj overlook terrace
         float x90 = XAt(90f); float y90 = SurfaceYAt(x90, 90f, finishY);
         if (greenGemPrefab != null)
-            Spawn(greenGemPrefab, sceneryRoot.transform, new Vector3(x90 + 2.4f, y90 + 1.2f, 90f), Vector3.zero);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x90 - 1.8f, y90 + cHalf, 89.5f), Vector3.zero);
-        Spawn(crateLife, cratesRoot.transform, new Vector3(x90, y90 + cHalf, 90f), Vector3.zero);
+            Spawn(greenGemPrefab, sceneryRoot.transform, new Vector3(x90 + 1.8f, y90 + 1.2f, 90f), Vector3.zero);
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x90 - 1.1f, y90 + cHalf, 90f), Vector3.zero);
+        Spawn(crateLife, cratesRoot.transform, new Vector3(x90 + 0.5f, y90 + cHalf, 90f), Vector3.zero);
         Spawn(finishPrefab, null, new Vector3(finishX, finishY, 94.5f), Vector3.zero);
 
         CreateLevelGameManagerAndCanvas(1, "Arctic Antics", "", -3.6f, player, mainCam.GetComponent<RunnerCameraFollow>());
