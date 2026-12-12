@@ -676,6 +676,19 @@ public static class BuildEnvironmentsV3
                         extMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
                         extMat.renderQueue = 2450;
                     }
+                    else if (texName.Contains("f83a0a5b"))
+                    {
+                        if (extMat.HasProperty("_Mode")) extMat.SetFloat("_Mode", 2f);
+                        if (extMat.HasProperty("_Glossiness")) extMat.SetFloat("_Glossiness", 0.45f);
+                        extMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                        extMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                        extMat.SetInt("_ZWrite", 0);
+                        extMat.SetOverrideTag("RenderType", "Transparent");
+                        extMat.DisableKeyword("_ALPHATEST_ON");
+                        extMat.EnableKeyword("_ALPHABLEND_ON");
+                        extMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+                        extMat.renderQueue = 3000;
+                    }
                     EditorUtility.SetDirty(extMat);
                 }
             }
@@ -878,7 +891,6 @@ public static class BuildEnvironmentsV3
         SetupLightingAndAtmosphere(new Color(0.88f, 0.95f, 1.0f), 1.15f);
 
         PhysicsMaterial noFriction = GetNoFrictionMaterial();
-        Material arcticIceMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ArcticIceFloor.mat");
         Material arcticWaterMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ArcticWater.mat");
         GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player.prefab");
         GameObject wumpaPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/WumpaFruit.prefab");
@@ -934,7 +946,7 @@ public static class BuildEnvironmentsV3
         arcticGo.transform.rotation = mapRot;
         arcticGo.transform.position = desiredWorldAnchor - (mapRot * (localAnchor * mapScale));
 
-        Mesh colMesh = BuildArcticOrientedWalkableMesh(arcticGo, -1.6f, 4.5f);
+        Mesh colMesh = BuildArcticOrientedWalkableMesh(arcticGo, -1.6f, 4.1f);
         MeshCollider arcticCollider = arcticGo.AddComponent<MeshCollider>();
         arcticCollider.sharedMesh = colMesh;
         arcticCollider.sharedMaterial = noFriction;
@@ -1007,7 +1019,7 @@ public static class BuildEnvironmentsV3
             return trailPoints[trailPoints.Count - 1].x;
         }
 
-        // Keep player strictly on the original arctic.obj terrain (invisible rear boundary behind Dolphin frustum edge only)
+        // Keep player strictly on the original arctic.obj terrain (invisible frustum-rim bounds behind start & past finish)
         float startY = SurfaceYAt(0f, 0f, 0f);
         GameObject backstop = new GameObject("ArcticStartBackstop (Invisible)");
         backstop.transform.SetParent(hazardsRoot.transform, false);
@@ -1017,6 +1029,12 @@ public static class BuildEnvironmentsV3
 
         float finishX = XAt(94f);
         float finishY = SurfaceYAt(finishX, 94f, 2.3f);
+
+        GameObject endStop = new GameObject("ArcticFinishBackstop (Invisible)");
+        endStop.transform.SetParent(hazardsRoot.transform, false);
+        endStop.transform.position = new Vector3(finishX, finishY + 2.5f, 99.2f);
+        BoxCollider endBc = endStop.AddComponent<BoxCollider>();
+        endBc.size = new Vector3(14f, 6f, 1.5f);
 
         // Spawn Player on actual arctic.obj start
         GameObject player = Spawn(playerPrefab, null, new Vector3(0f, startY + 0.9f, 0f), Vector3.zero);
