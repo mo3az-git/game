@@ -28,9 +28,9 @@ public sealed class RunnerGame : MonoBehaviour
 
     [Header("Level Settings")]
     [SerializeField] private int levelIndex = 1;
-    [SerializeField] private string levelDisplayName = "N. Sanity Beach";
+    [SerializeField] private string levelDisplayName = "Arctic Antics";
     [SerializeField] private string mainMenuSceneName = "MainMenu";
-    [SerializeField] private string nextLevelSceneName = "Level2";
+    [SerializeField] private string nextLevelSceneName = "";
     [SerializeField] private float pitDeathY = -4f;
     [SerializeField] private float respawnDelay = 1f;
 

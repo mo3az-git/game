@@ -33,8 +33,7 @@ public static class EndToEndWalkthroughVerifier
 
     private static readonly string[] LevelScenes =
     {
-        "Assets/Scenes/Level1.unity",
-        "Assets/Scenes/Level2.unity"
+        "Assets/Scenes/ArcticAntics.unity"
     };
 
     private static readonly List<Vector3> GuidePoints = new List<Vector3>();
@@ -93,7 +92,7 @@ public static class EndToEndWalkthroughVerifier
 
             if (record)
             {
-                string lvlName = idx == 0 ? "level1_walkthrough" : "level2_walkthrough";
+                string lvlName = "arctic_antics_walkthrough";
                 captureFolder = Path.Combine(Application.dataPath, "..", "scratch", "walkthrough_frames", lvlName);
                 Directory.CreateDirectory(captureFolder);
                 Time.captureFramerate = 15;
@@ -177,7 +176,7 @@ public static class EndToEndWalkthroughVerifier
             if (record)
             {
                 ResizeMainGameView();
-                string lvlName = idx == 0 ? "level1_walkthrough" : "level2_walkthrough";
+                string lvlName = "arctic_antics_walkthrough";
                 string dir = Path.Combine(Application.dataPath, "..", "scratch", "walkthrough_frames", lvlName);
                 if (Directory.Exists(dir)) Directory.Delete(dir, true);
                 Directory.CreateDirectory(dir);

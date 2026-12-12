@@ -718,11 +718,9 @@ public static class BuildCrashProject
         GameObject selectPanel = CreatePanel(canvas.transform, "LevelSelectPanel", new Color(0.05f, 0.14f, 0.26f, 0.94f));
         CreateText(selectPanel.transform, "SelectTitle", "SELECT LEVEL", font, 42, new Color(1f, 0.72f, 0.15f),
             new Vector2(0.5f, 0.82f), new Vector2(0.5f, 0.82f), Vector2.zero, new Vector2(600f, 70f), TextAnchor.MiddleCenter);
-        Button lvl1Btn = CreateButton(selectPanel.transform, "Level1Button", "1. N. Sanity Beach", font, new Color(0.18f, 0.58f, 0.28f), new Vector2(0f, 65f), new Vector2(420f, 78f));
-        Button lvl2Btn = CreateButton(selectPanel.transform, "Level2Button", "2. Arctic Antics", font, new Color(0.18f, 0.48f, 0.68f), new Vector2(0f, -35f), new Vector2(420f, 78f));
-        Button backBtn = CreateButton(selectPanel.transform, "BackButton", "BACK TO MENU", font, new Color(0.4f, 0.4f, 0.45f), new Vector2(0f, -140f), new Vector2(280f, 52f));
-        UnityEventTools.AddPersistentListener(lvl1Btn.onClick, menu.StartLevel1);
-        UnityEventTools.AddPersistentListener(lvl2Btn.onClick, menu.StartLevel2);
+        Button lvl1Btn = CreateButton(selectPanel.transform, "Level1Button", "1. Arctic Antics", font, new Color(0.18f, 0.48f, 0.68f), new Vector2(0f, 15f), new Vector2(420f, 78f));
+        Button backBtn = CreateButton(selectPanel.transform, "BackButton", "BACK TO MENU", font, new Color(0.4f, 0.4f, 0.45f), new Vector2(0f, -120f), new Vector2(280f, 52f));
+        UnityEventTools.AddPersistentListener(lvl1Btn.onClick, menu.StartArcticAntics);
         UnityEventTools.AddPersistentListener(backBtn.onClick, menu.ShowMainMenu);
 
         Text saveSummary = CreateText(canvas.transform, "SaveSummaryText", "", font, 22, new Color(1f, 0.92f, 0.55f),
@@ -735,9 +733,7 @@ public static class BuildCrashProject
         so.FindProperty("titleLogo3D").objectReferenceValue = logoTf;
         so.FindProperty("loadGameButton").objectReferenceValue = loadGameBtn;
         so.FindProperty("level1Button").objectReferenceValue = lvl1Btn;
-        so.FindProperty("level2Button").objectReferenceValue = lvl2Btn;
         so.FindProperty("level1StatusText").objectReferenceValue = lvl1Btn.GetComponentInChildren<Text>();
-        so.FindProperty("level2StatusText").objectReferenceValue = lvl2Btn.GetComponentInChildren<Text>();
         so.FindProperty("saveSummaryText").objectReferenceValue = saveSummary;
         so.ApplyModifiedPropertiesWithoutUndo();
 

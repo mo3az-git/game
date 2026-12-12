@@ -28,7 +28,7 @@ public static class PlayModeGameplayVerifier
             return;
 
         EditorPrefs.SetBool(PendingLaunchKey, false);
-        EditorSceneManager.OpenScene("Assets/Scenes/Level1.unity", OpenSceneMode.Single);
+        EditorSceneManager.OpenScene("Assets/Scenes/ArcticAntics.unity", OpenSceneMode.Single);
         if (EditorPrefs.GetBool(RecordFlagKey, false))
             PrepareGameViewForCapture();
 
@@ -51,7 +51,7 @@ public static class PlayModeGameplayVerifier
     [MenuItem("Crash/Verify All Scenes Clean")]
     public static void VerifyAllScenes()
     {
-        string[] scenes = { "Assets/Scenes/MainMenu.unity", "Assets/Scenes/Level1.unity", "Assets/Scenes/Level2.unity" };
+        string[] scenes = { "Assets/Scenes/MainMenu.unity", "Assets/Scenes/ArcticAntics.unity" };
         foreach (string s in scenes)
         {
             var scene = EditorSceneManager.OpenScene(s, OpenSceneMode.Single);
@@ -68,7 +68,7 @@ public static class PlayModeGameplayVerifier
     {
         string outDir = Path.Combine(Application.dataPath, "..", "scratch", "before_after");
         Directory.CreateDirectory(outDir);
-        foreach (var pair in new[] { ("Assets/Scenes/Level1.unity", "Before_Level1.png"), ("Assets/Scenes/Level2.unity", "Before_Level2.png") })
+        foreach (var pair in new[] { ("Assets/Scenes/ArcticAntics.unity", "Before_ArcticAntics.png") })
         {
             EditorSceneManager.OpenScene(pair.Item1, OpenSceneMode.Single);
             Camera cam = Camera.main;

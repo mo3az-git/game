@@ -9,9 +9,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Phase 3 environment builder and prefab simplifier (Editor-only).
-/// Upgrades VFX/prop/environment prefabs, builds Level 1 (N. Sanity Beach)
-/// with sculpted tropical terrain/bridges/ruins, and builds Level 2 (Arctic Antics)
+/// Editor-only Arctic Antics map configurator, prefab simplifier, and single-level builder.
+/// Builds MainMenu.unity (Arctic Antics single-map flow) and ArcticAntics.unity
 /// directly on the original arctic.obj environment with oriented walkable collision.
 /// </summary>
 public static class BuildEnvironmentsV3
@@ -19,30 +18,29 @@ public static class BuildEnvironmentsV3
     private const int GroundLayer = 6;
     private const float CrateSize = 1.1f;
 
-    [MenuItem("Crash Runner/Phase 3/1. Setup Prefabs & VFX")]
+    [MenuItem("Crash Runner/Arctic Antics/1. Setup Prefabs, VFX & Arctic Materials")]
     public static void Step1PrefabsAndInspectArctic()
     {
         EnsureDirectories();
         SetupVfxMaterialsAndPrefabs();
         WireCrateAndPlayerPrefabs();
-        SetupTropicalEnvironmentPrefabs();
         SetupGemAndPropPrefabs();
         ConfigureArcticObjAndMaterials();
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("[BuildEnvironmentsV3] Step 1 prefabs/materials complete.");
+        Debug.Log("[BuildEnvironmentsV3] Arctic Antics prefabs/materials complete.");
     }
 
-    [MenuItem("Crash Runner/Phase 3/2. Build Both Levels & Capture After")]
+    [MenuItem("Crash Runner/Arctic Antics/2. Build Single-Level Project & Capture Screenshots")]
     public static void Step2BuildAllAndCaptureAfter()
     {
         Step1PrefabsAndInspectArctic();
-        BuildLevel1Scene();
-        BuildLevel2Scene();
+        BuildMainMenuScene();
+        BuildArcticAnticsScene();
         EnsureBuildSettings();
         AssetDatabase.SaveAssets();
         CaptureAfterScreenshots();
-        Debug.Log("[BuildEnvironmentsV3] Step 2 scenes built and After screenshots captured.");
+        Debug.Log("[BuildEnvironmentsV3] MainMenu & ArcticAntics built and screenshots captured.");
     }
 
     private static void EnsureBuildSettings()
@@ -50,8 +48,7 @@ public static class BuildEnvironmentsV3
         EditorBuildSettings.scenes = new[]
         {
             new EditorBuildSettingsScene("Assets/Scenes/MainMenu.unity", true),
-            new EditorBuildSettingsScene("Assets/Scenes/Level1.unity", true),
-            new EditorBuildSettingsScene("Assets/Scenes/Level2.unity", true),
+            new EditorBuildSettingsScene("Assets/Scenes/ArcticAntics.unity", true),
         };
     }
 
@@ -60,11 +57,9 @@ public static class BuildEnvironmentsV3
         string[] dirs =
         {
             "Assets/Materials/VFX",
-            "Assets/Materials/Environment",
             "Assets/Materials/Gems",
             "Assets/Prefabs/VFX",
             "Assets/Resources/VFX",
-            "Assets/Prefabs/Environment",
             "Assets/Prefabs/Props",
             "Assets/Art/ArcticAntics/Materials",
             "Assets/Art/ArcticAntics/OrientedMeshes"
@@ -356,23 +351,7 @@ public static class BuildEnvironmentsV3
         PrefabUtility.UnloadPrefabContents(playerRoot);
     }
 
-    // ==================== TROPICAL SCULPTED ENVIRONMENT PREFABS ====================
-
-    private static void ConfigureEnvironmentFbxImporter(string assetPath)
-    {
-        ModelImporter imp = AssetImporter.GetAtPath(assetPath) as ModelImporter;
-        if (imp == null) return;
-        bool changed = false;
-        if (!imp.isReadable) { imp.isReadable = true; changed = true; }
-        if (imp.addCollider) { imp.addCollider = false; changed = true; }
-        if (Mathf.Abs(imp.globalScale - 1f) > 0.001f) { imp.globalScale = 1f; changed = true; }
-        if (imp.materialImportMode != ModelImporterMaterialImportMode.None)
-        {
-            imp.materialImportMode = ModelImporterMaterialImportMode.None;
-            changed = true;
-        }
-        if (changed) imp.SaveAndReimport();
-    }
+    // ==================== MESH BOUNDS HELPER ====================
 
     private static Bounds CalculateLocalMeshBounds(GameObject root)
     {
@@ -398,165 +377,6 @@ public static class BuildEnvironmentsV3
             }
         }
         return combined;
-    }
-
-    private static void SetupTropicalEnvironmentPrefabs()
-    {
-        Texture2D templeStoneTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/JungleTempleStone.png");
-        Texture2D woodPlankTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Crates/t0023_0.png");
-
-        Material sandMat = CreateOrUpdateMaterial("Assets/Materials/Environment/BeachSandTop.mat", "Standard", new Color(0.88f, 0.76f, 0.48f), templeStoneTex, 0.08f);
-        sandMat.mainTextureScale = new Vector2(4f, 4f);
-        Material grassMat = CreateOrUpdateMaterial("Assets/Materials/Environment/JungleGrassTop.mat", "Standard", new Color(0.28f, 0.70f, 0.25f), null, 0.14f);
-        Material cliffMat = CreateOrUpdateMaterial("Assets/Materials/Environment/BeachCliffRock.mat", "Standard", new Color(0.56f, 0.44f, 0.30f), templeStoneTex, 0.10f);
-        cliffMat.mainTextureScale = new Vector2(3f, 2f);
-        Material woodMat = CreateOrUpdateMaterial("Assets/Materials/Environment/WoodBridgePlanks.mat", "Standard", new Color(0.84f, 0.60f, 0.35f), woodPlankTex, 0.15f);
-        woodMat.mainTextureScale = new Vector2(2f, 2f);
-        Material ropeMat = CreateOrUpdateMaterial("Assets/Materials/Environment/BridgeRopePost.mat", "Standard", new Color(0.46f, 0.32f, 0.18f), woodPlankTex, 0.10f);
-        Material stoneMat = CreateOrUpdateMaterial("Assets/Materials/Environment/TempleStoneWall.mat", "Standard", new Color(0.72f, 0.66f, 0.52f), templeStoneTex, 0.14f);
-        stoneMat.mainTextureScale = new Vector2(2.5f, 2.5f);
-        Material mossMat = CreateOrUpdateMaterial("Assets/Materials/Environment/TropicalMoss.mat", "Standard", new Color(0.26f, 0.64f, 0.22f), null, 0.14f);
-        Material barkMat = CreateOrUpdateMaterial("Assets/Materials/Environment/PalmTrunkBark.mat", "Standard", new Color(0.58f, 0.38f, 0.22f), woodPlankTex, 0.10f);
-        Material frondMat = CreateOrUpdateMaterial("Assets/Materials/Environment/PalmFrondGreen.mat", "Standard", new Color(0.28f, 0.80f, 0.24f), null, 0.22f, 0f, new Color(0.04f, 0.14f, 0.03f));
-        Material coconutMat = CreateOrUpdateMaterial("Assets/Materials/Environment/PalmCoconut.mat", "Standard", new Color(0.36f, 0.20f, 0.08f), null, 0.15f);
-        Material rockMat = CreateOrUpdateMaterial("Assets/Materials/Environment/TropicalRock.mat", "Standard", new Color(0.50f, 0.48f, 0.45f), templeStoneTex, 0.15f);
-        rockMat.mainTextureScale = new Vector2(2f, 2f);
-        Material fernMat = CreateOrUpdateMaterial("Assets/Materials/Environment/JungleFernLeaf.mat", "Standard", new Color(0.24f, 0.72f, 0.24f), null, 0.20f);
-
-        PhysicsMaterial noFriction = GetNoFrictionMaterial();
-
-        string[] fbxNames =
-        {
-            "TropicalCliffIsland.fbx",
-            "TropicalSlopeRamp.fbx",
-            "WoodPlankBridge.fbx",
-            "TropicalPalmTree.fbx",
-            "TempleRuinArch.fbx",
-            "TempleRuinPillar.fbx",
-            "TropicalRockCluster.fbx",
-            "JungleFernBush.fbx"
-        };
-        foreach (string fbx in fbxNames)
-            ConfigureEnvironmentFbxImporter($"Assets/Art/Environment/Tropical/{fbx}");
-
-        var matMap = new Dictionary<string, Material>
-        {
-            { "sand", sandMat },
-            { "grass", grassMat },
-            { "cliff", cliffMat },
-            { "wood", woodMat },
-            { "plank", woodMat },
-            { "rope", ropeMat },
-            { "post", ropeMat },
-            { "stone", stoneMat },
-            { "temple", stoneMat },
-            { "moss", mossMat },
-            { "bark", barkMat },
-            { "trunk", barkMat },
-            { "frond", frondMat },
-            { "leaf", frondMat },
-            { "fern", fernMat },
-            { "coconut", coconutMat },
-            { "rock", rockMat }
-        };
-
-        // Six Blender primitives imported as Z-up are normalized into Y-up inside a "Visual" wrapper
-        BuildEnvPrefab("Assets/Art/Environment/Tropical/TropicalCliffIsland.fbx", "Assets/Prefabs/Environment/TropicalCliffIsland.prefab", matMap, sandMat, true, noFriction, true, visualEuler: new Vector3(-90f, 0f, 0f), colliderBottomPad: 0f);
-        BuildEnvPrefab("Assets/Art/Environment/Tropical/TropicalSlopeRamp.fbx", "Assets/Prefabs/Environment/TropicalSlopeRamp.prefab", matMap, woodMat, true, noFriction, false, addSlopeMeshCollider: true, visualEuler: new Vector3(-90f, 180f, 0f));
-        BuildEnvPrefab("Assets/Art/Environment/Tropical/WoodPlankBridge.fbx", "Assets/Prefabs/Environment/WoodPlankBridge.prefab", matMap, woodMat, true, noFriction, true, visualEuler: Vector3.zero, bridgeDeckOnly: true);
-        BuildEnvPrefab("Assets/Art/Environment/Tropical/TropicalPalmTree.fbx", "Assets/Prefabs/Environment/TropicalPalmTree.prefab", matMap, barkMat, false, null, false, childNameFallback: true, visualEuler: Vector3.zero);
-        BuildEnvPrefab("Assets/Art/Environment/Tropical/TempleRuinArch.fbx", "Assets/Prefabs/Environment/TempleRuinArch.prefab", matMap, stoneMat, false, null, false, visualEuler: new Vector3(-90f, 0f, 0f));
-        BuildEnvPrefab("Assets/Art/Environment/Tropical/TempleRuinPillar.fbx", "Assets/Prefabs/Environment/TempleRuinPillar.prefab", matMap, stoneMat, false, null, false, visualEuler: new Vector3(-90f, 0f, 0f));
-        BuildEnvPrefab("Assets/Art/Environment/Tropical/TropicalRockCluster.fbx", "Assets/Prefabs/Environment/TropicalRockCluster.prefab", matMap, rockMat, false, null, false, visualEuler: new Vector3(-90f, 0f, 0f));
-        BuildEnvPrefab("Assets/Art/Environment/Tropical/JungleFernBush.fbx", "Assets/Prefabs/Environment/JungleFernBush.prefab", matMap, fernMat, false, null, false, visualEuler: new Vector3(-90f, 0f, 0f));
-    }
-
-    private static void BuildEnvPrefab(
-        string fbxPath, string prefabPath,
-        Dictionary<string, Material> matMap, Material fallbackMat,
-        bool isWalkableGround, PhysicsMaterial physMat, bool forceBoxCollider,
-        bool addSlopeMeshCollider = false, bool childNameFallback = false,
-        Vector3 visualEuler = default, float colliderBottomPad = 0f, bool bridgeDeckOnly = false)
-    {
-        GameObject src = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
-        if (src == null) return;
-
-        GameObject root = new GameObject(Path.GetFileNameWithoutExtension(prefabPath));
-        GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(src);
-        visual.name = "Visual";
-        visual.transform.SetParent(root.transform, false);
-        visual.transform.localPosition = Vector3.zero;
-        visual.transform.localEulerAngles = visualEuler;
-
-        foreach (MeshRenderer mr in visual.GetComponentsInChildren<MeshRenderer>(true))
-        {
-            string objName = mr.gameObject.name.ToLowerInvariant();
-            Material defaultForNode = fallbackMat;
-            foreach (var kv in matMap)
-            {
-                if (objName.Contains(kv.Key)) { defaultForNode = kv.Value; break; }
-            }
-            Material[] arr = new Material[Mathf.Max(1, mr.sharedMaterials.Length)];
-            for (int i = 0; i < arr.Length; i++)
-            {
-                if (childNameFallback)
-                {
-                    arr[i] = defaultForNode;
-                }
-                else if (root.name.Contains("CliffIsland") && arr.Length >= 2)
-                    arr[i] = i == 0 ? matMap["sand"] : matMap["cliff"];
-                else if (root.name.Contains("WoodPlankBridge") && arr.Length >= 2)
-                    arr[i] = i == 0 ? matMap["plank"] : matMap["rope"];
-                else if (root.name.Contains("SlopeRamp") && arr.Length >= 2)
-                    arr[i] = i == 0 ? matMap["sand"] : matMap["cliff"];
-                else if (root.name.Contains("PalmTree") && arr.Length >= 3)
-                    arr[i] = i == 0 ? matMap["bark"] : (i == 1 ? matMap["frond"] : matMap["coconut"]);
-                else if (root.name.Contains("TempleRuin") && arr.Length >= 2)
-                    arr[i] = i == 0 ? matMap["stone"] : matMap["moss"];
-                else
-                    arr[i] = defaultForNode;
-            }
-            mr.sharedMaterials = arr;
-        }
-
-        Bounds b = CalculateLocalMeshBounds(root);
-        Debug.Log($"[BuildEnvironmentsV3] Oriented {root.name}: bounds center={b.center}, size={b.size}");
-
-        if (isWalkableGround)
-        {
-            root.layer = GroundLayer;
-            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
-                t.gameObject.layer = GroundLayer;
-
-            if (forceBoxCollider)
-            {
-                BoxCollider bc = root.AddComponent<BoxCollider>();
-                if (bridgeDeckOnly)
-                {
-                    // Deck surface sits near y=0 in local space; keep thin deck collider so side rope posts don't catch player
-                    bc.center = new Vector3(0f, -0.15f, 0f);
-                    bc.size = new Vector3(Mathf.Max(2.8f, b.size.x * 0.78f), 0.34f, b.size.z);
-                }
-                else
-                {
-                    bc.center = b.center - new Vector3(0f, colliderBottomPad * 0.5f, 0f);
-                    bc.size = b.size + new Vector3(0f, colliderBottomPad, 0f);
-                }
-                if (physMat != null) bc.sharedMaterial = physMat;
-            }
-            else if (addSlopeMeshCollider)
-            {
-                foreach (MeshFilter mf in visual.GetComponentsInChildren<MeshFilter>(true))
-                {
-                    MeshCollider mc = mf.gameObject.AddComponent<MeshCollider>();
-                    mc.sharedMesh = mf.sharedMesh;
-                    if (physMat != null) mc.sharedMaterial = physMat;
-                }
-            }
-        }
-
-        PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-        Object.DestroyImmediate(root);
     }
 
     // ==================== GEMS & CRATE PROPS ====================
@@ -883,9 +703,96 @@ public static class BuildEnvironmentsV3
         Debug.Log("[BuildEnvironmentsV3] Applied oriented double-sided visual meshes for arctic.obj submeshes.");
     }
 
-    // ==================== LEVEL 2: ARCTIC ANTICS ON ORIGINAL arctic.obj ====================
+    // ==================== MAIN MENU: SINGLE-LEVEL ARCTIC ANTICS ====================
 
-    private static void BuildLevel2Scene()
+    private static void BuildMainMenuScene()
+    {
+        Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        GameObject camGo = new GameObject("Main Camera");
+        camGo.tag = "MainCamera";
+        camGo.transform.position = new Vector3(0f, 0.2f, -6.5f);
+        camGo.transform.LookAt(new Vector3(0f, 0.2f, 0f));
+        Camera cam = camGo.AddComponent<Camera>();
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.06f, 0.16f, 0.30f);
+        camGo.AddComponent<AudioListener>();
+
+        GameObject sunGo = new GameObject("MenuLight");
+        Light sun = sunGo.AddComponent<Light>();
+        sun.type = LightType.Directional;
+        sun.intensity = 1.25f;
+        sunGo.transform.rotation = Quaternion.Euler(25f, -20f, 0f);
+
+        Transform logoTf = null;
+        GameObject logoAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Logo/Logo.obj");
+        if (logoAsset != null)
+        {
+            GameObject logoPivot = new GameObject("CrashLogo3D");
+            logoPivot.transform.position = new Vector3(0f, 0.8f, 0f);
+            logoPivot.transform.eulerAngles = new Vector3(0f, 180f, 0f);
+            GameObject logo = (GameObject)PrefabUtility.InstantiatePrefab(logoAsset);
+            logo.transform.SetParent(logoPivot.transform, false);
+            logo.transform.localScale = Vector3.one * 0.062f;
+            logo.transform.localPosition = new Vector3(0f, -1.45f, 0f);
+            logoTf = logoPivot.transform;
+        }
+
+        EnsureEventSystem();
+        Canvas canvas = CreateCanvas("MenuCanvas");
+        GameObject mgrGo = new GameObject("MainMenuController");
+        MainMenuController menu = mgrGo.AddComponent<MainMenuController>();
+
+        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        // 1. Title Screen
+        GameObject titlePanel = CreatePanel(canvas.transform, "TitlePanel", new Color(0f, 0f, 0f, 0f));
+        Button startBtn = CreateButton(titlePanel.transform, "PressStartButton", "PRESS START", font, new Color(0.92f, 0.42f, 0.08f),
+            new Vector2(0f, -185f), new Vector2(320f, 68f));
+        UnityEventTools.AddPersistentListener(startBtn.onClick, menu.ShowMainMenu);
+
+        // 2. Main Menu
+        GameObject mainPanel = CreatePanel(canvas.transform, "MainMenuPanel", new Color(0.05f, 0.14f, 0.26f, 0.94f));
+        CreateText(mainPanel.transform, "MainTitle", "CRASH: ARCTIC ANTICS", font, 42, new Color(1f, 0.72f, 0.15f),
+            new Vector2(0.5f, 0.8f), new Vector2(0.5f, 0.8f), Vector2.zero, new Vector2(640f, 70f), TextAnchor.MiddleCenter);
+        Button newGameBtn = CreateButton(mainPanel.transform, "NewGameButton", "NEW GAME", font, new Color(0.18f, 0.58f, 0.28f), new Vector2(0f, 75f), new Vector2(300f, 56f));
+        Button loadGameBtn = CreateButton(mainPanel.transform, "LoadGameButton", "LOAD GAME", font, new Color(0.16f, 0.46f, 0.72f), new Vector2(0f, 5f), new Vector2(300f, 56f));
+        Button selectBtn = CreateButton(mainPanel.transform, "LevelSelectButton", "PLAY ARCTIC ANTICS", font, new Color(0.82f, 0.50f, 0.12f), new Vector2(0f, -65f), new Vector2(300f, 56f));
+        Button quitBtn = CreateButton(mainPanel.transform, "QuitButton", "QUIT", font, new Color(0.55f, 0.18f, 0.18f), new Vector2(0f, -135f), new Vector2(300f, 56f));
+        UnityEventTools.AddPersistentListener(newGameBtn.onClick, menu.NewGame);
+        UnityEventTools.AddPersistentListener(loadGameBtn.onClick, menu.LoadGame);
+        UnityEventTools.AddPersistentListener(selectBtn.onClick, menu.ShowLevelSelect);
+        UnityEventTools.AddPersistentListener(quitBtn.onClick, menu.QuitGame);
+
+        // 3. Single-Level Select (Arctic Antics)
+        GameObject selectPanel = CreatePanel(canvas.transform, "LevelSelectPanel", new Color(0.05f, 0.14f, 0.26f, 0.94f));
+        CreateText(selectPanel.transform, "SelectTitle", "ARCTIC ANTICS", font, 42, new Color(0.55f, 0.88f, 1.0f),
+            new Vector2(0.5f, 0.80f), new Vector2(0.5f, 0.80f), Vector2.zero, new Vector2(600f, 70f), TextAnchor.MiddleCenter);
+        Button lvl1Btn = CreateButton(selectPanel.transform, "ArcticAnticsButton", "PLAY ARCTIC ANTICS", font, new Color(0.18f, 0.48f, 0.68f), new Vector2(0f, 20f), new Vector2(440f, 88f));
+        Button backBtn = CreateButton(selectPanel.transform, "BackButton", "BACK TO MENU", font, new Color(0.4f, 0.4f, 0.45f), new Vector2(0f, -120f), new Vector2(280f, 52f));
+        UnityEventTools.AddPersistentListener(lvl1Btn.onClick, menu.StartArcticAntics);
+        UnityEventTools.AddPersistentListener(backBtn.onClick, menu.ShowMainMenu);
+
+        Text saveSummary = CreateText(canvas.transform, "SaveSummaryText", "", font, 22, new Color(1f, 0.92f, 0.55f),
+            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(700f, 44f), TextAnchor.MiddleCenter);
+
+        SerializedObject so = new SerializedObject(menu);
+        so.FindProperty("titlePanel").objectReferenceValue = titlePanel;
+        so.FindProperty("mainMenuPanel").objectReferenceValue = mainPanel;
+        so.FindProperty("levelSelectPanel").objectReferenceValue = selectPanel;
+        so.FindProperty("titleLogo3D").objectReferenceValue = logoTf;
+        so.FindProperty("loadGameButton").objectReferenceValue = loadGameBtn;
+        so.FindProperty("level1Button").objectReferenceValue = lvl1Btn;
+        so.FindProperty("level1StatusText").objectReferenceValue = lvl1Btn.GetComponentInChildren<Text>();
+        so.FindProperty("saveSummaryText").objectReferenceValue = saveSummary;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        EditorSceneManager.SaveScene(scene, "Assets/Scenes/MainMenu.unity");
+    }
+
+    // ==================== ARCTIC ANTICS ON ORIGINAL arctic.obj ====================
+
+    private static void BuildArcticAnticsScene()
     {
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         SetupLightingAndAtmosphere(new Color(0.88f, 0.95f, 1.0f), 1.15f);
@@ -1113,212 +1020,24 @@ public static class BuildEnvironmentsV3
         Spawn(crateLife, cratesRoot.transform, new Vector3(x90, y90 + cHalf, 90f), Vector3.zero);
         Spawn(finishPrefab, null, new Vector3(finishX, finishY, 94.5f), Vector3.zero);
 
-        CreateLevelGameManagerAndCanvas(2, "Arctic Antics", "", -3.6f, player, mainCam.GetComponent<RunnerCameraFollow>());
+        CreateLevelGameManagerAndCanvas(1, "Arctic Antics", "", -3.6f, player, mainCam.GetComponent<RunnerCameraFollow>());
 
-        EditorSceneManager.SaveScene(scene, "Assets/Scenes/Level2.unity");
-    }
-
-    // ==================== LEVEL 1: UPGRADED N. SANITY BEACH ====================
-
-    private static void BuildLevel1Scene()
-    {
-        Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        SetupLightingAndAtmosphere(new Color(1f, 0.96f, 0.88f), 1.18f);
-
-        Material waterMat = CreateOrUpdateMaterial("Assets/Materials/TropicalWater.mat", "Standard", new Color(0.06f, 0.56f, 0.82f, 0.90f), null, 0.55f, 0.10f, transparent: false);
-        GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player.prefab");
-        GameObject wumpaPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/WumpaFruit.prefab");
-        GameObject crabPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrabEnemy.prefab");
-        GameObject finishPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/FinishPad.prefab");
-        GameObject crateBasic = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrateBasic.prefab");
-        GameObject crateWumpa = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrateWumpa.prefab");
-        GameObject crateLife = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrateLife.prefab");
-        GameObject crateAku = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrateAkuAku.prefab");
-        GameObject crateCheck = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrateCheckpoint.prefab");
-        GameObject crateTnt = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrateTNT.prefab");
-        GameObject crateNitro = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrateNitro.prefab");
-
-        GameObject cliffIsland = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Environment/TropicalCliffIsland.prefab");
-        GameObject slopeRamp = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Environment/TropicalSlopeRamp.prefab");
-        GameObject woodBridge = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Environment/WoodPlankBridge.prefab");
-        GameObject palmTree = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Environment/TropicalPalmTree.prefab");
-        GameObject ruinArch = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Environment/TempleRuinArch.prefab");
-        GameObject ruinPillar = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Environment/TempleRuinPillar.prefab");
-        GameObject rockCluster = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Environment/TropicalRockCluster.prefab");
-        GameObject fernBush = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Environment/JungleFernBush.prefab");
-        GameObject redGem = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Props/RedGemRelic.prefab");
-        GameObject propCrate = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Props/PropStandardCrate.prefab");
-        GameObject propProt = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Props/PropProtectedCrate.prefab");
-
-        GameObject levelRoot = new GameObject("LevelGeometry");
-        GameObject hazardsRoot = new GameObject("HazardsAndPits");
-        GameObject cratesRoot = new GameObject("Crates");
-        GameObject fruitRoot = new GameObject("WumpaFruits");
-        GameObject enemiesRoot = new GameObject("Enemies");
-        GameObject promptsRoot = new GameObject("Prompts");
-        GameObject sceneryRoot = new GameObject("Scenery");
-
-        GameObject water = GameObject.CreatePrimitive(PrimitiveType.Plane);
-        water.name = "OceanWater (visual)";
-        water.transform.SetParent(sceneryRoot.transform, false);
-        water.transform.position = new Vector3(0f, -2.2f, 90f);
-        water.transform.localScale = new Vector3(28f, 1f, 28f);
-        Object.DestroyImmediate(water.GetComponent<Collider>());
-        water.GetComponent<Renderer>().sharedMaterial = waterMat;
-
-        CreatePitTrigger(hazardsRoot.transform, new Vector3(0f, -2.6f, 90f), new Vector3(65f, 1f, 240f));
-
-        // 1. Sculpted Cliff Islands + Uphill Slope Ramp + Wooden Rope Bridge replacing flat primitives!
-        // CliffIsland base top is y=0, width~12.5, length~12.5
-        SpawnScaled(cliffIsland, levelRoot.transform, "BeachStart_South", new Vector3(0f, 0f, 3.0f), Vector3.zero, new Vector3(0.84f, 1.0f, 1.15f));
-        SpawnScaled(cliffIsland, levelRoot.transform, "BeachStart_Mid", new Vector3(0f, 0f, 15.5f), Vector3.zero, new Vector3(0.84f, 1.0f, 1.08f));
-        SpawnScaled(cliffIsland, levelRoot.transform, "BeachStart_North", new Vector3(0f, 0f, 27.5f), Vector3.zero, new Vector3(0.82f, 1.0f, 0.92f));
-
-        // First gap jump -> Island 1
-        SpawnScaled(cliffIsland, levelRoot.transform, "Island1_Cove", new Vector3(0f, 0f, 41.0f), Vector3.zero, new Vector3(0.72f, 1.0f, 0.92f));
-
-        // Second jump -> Wooden Suspension Bridge leading to Island 2!
-        SpawnScaled(woodBridge, levelRoot.transform, "CoveBridge", new Vector3(0f, 0.02f, 51.0f), Vector3.zero, new Vector3(1.1f, 1.0f, 1.1f));
-        SpawnScaled(cliffIsland, levelRoot.transform, "Island2_AkuAku", new Vector3(0f, 0f, 60.0f), Vector3.zero, new Vector3(0.74f, 1.0f, 1.08f));
-
-        // Third jump -> Island 3 (TNT & Checkpoint Terrace)
-        SpawnScaled(cliffIsland, levelRoot.transform, "Island3_South", new Vector3(0f, 0f, 78.5f), Vector3.zero, new Vector3(0.78f, 1.0f, 1.15f));
-        SpawnScaled(cliffIsland, levelRoot.transform, "Island3_North", new Vector3(0f, 0f, 93.5f), Vector3.zero, new Vector3(0.78f, 1.0f, 1.35f));
-
-        // Elevated Temple Ruins courtyard (y=0.8m) with fair 4.4m chasm jump across the ruins entrance
-        SpawnScaled(cliffIsland, levelRoot.transform, "Island4_TempleSouth", new Vector3(0f, 0.8f, 113.2f), Vector3.zero, new Vector3(0.78f, 1.25f, 1.10f));
-        SpawnScaled(cliffIsland, levelRoot.transform, "Island4_TempleNorth", new Vector3(0f, 0.8f, 126.5f), Vector3.zero, new Vector3(0.78f, 1.25f, 1.05f));
-
-        // Second Wooden Bridge connecting Temple Courtyard (y=0.8) to Gauntlet (y=0.8) -> Uphill Slope Ramp to Finish Summit (y=1.45)!
-        SpawnScaled(cliffIsland, levelRoot.transform, "Island5_GauntletSouth", new Vector3(0f, 0.8f, 145.5f), Vector3.zero, new Vector3(0.84f, 1.25f, 1.12f));
-        SpawnScaled(cliffIsland, levelRoot.transform, "Island5_GauntletNorth", new Vector3(0f, 0.8f, 158.0f), Vector3.zero, new Vector3(0.84f, 1.25f, 1.05f));
-        SpawnScaled(slopeRamp, levelRoot.transform, "SummitApproachRamp", new Vector3(0f, 0.80f, 162.8f), Vector3.zero, new Vector3(0.82f, 0.44f, 0.85f));
-        SpawnScaled(cliffIsland, levelRoot.transform, "Island6_FinishSanctuary", new Vector3(0f, 1.45f, 174.5f), Vector3.zero, new Vector3(0.82f, 1.40f, 1.20f));
-
-        // Lush Tropical Palms resting on coastal rocks (only beside solid islands!) and Jungle Ferns cleanly atop island edges
-        float[] palmIslandZs = { 2f, 16f, 28f, 41f, 60f, 78f, 93f, 114f, 127f, 146f, 158f, 175f };
-        for (int idx = 0; idx < palmIslandZs.Length; idx++)
-        {
-            float pz = palmIslandZs[idx];
-            float baseY = pz > 166f ? 0.85f : (pz > 102f ? 0.35f : -0.35f);
-            float side = (idx % 2 == 0) ? -1f : 1f;
-            float rx = side * 7.6f;
-            SpawnScaled(palmTree, sceneryRoot.transform, $"Palm_{idx}", new Vector3(rx, baseY - 0.5f, pz), new Vector3(0f, (pz * 37f) % 360f, 0f), Vector3.one * 1.10f);
-            SpawnScaled(rockCluster, sceneryRoot.transform, $"PalmRock_{idx}", new Vector3(rx, baseY - 1.1f, pz), new Vector3(0f, (pz * 19f) % 360f, 0f), Vector3.one * 0.88f);
-
-            float fernTopY = pz > 166f ? 1.32f : (pz > 102f ? 0.68f : -0.14f);
-            SpawnScaled(fernBush, sceneryRoot.transform, $"Fern_{idx}", new Vector3(-side * 3.1f, fernTopY, pz), new Vector3(0f, (pz * 23f) % 360f, 0f), Vector3.one * 0.72f);
-        }
-
-        // Sea Boulders framing shorelines
-        float[] boulderZs = { 6f, 22f, 35f, 48f, 68f, 88f, 106f, 134f, 165f, 180f };
-        foreach (float bz in boulderZs)
-        {
-            SpawnScaled(rockCluster, sceneryRoot.transform, $"CoastRock_L_{bz:F0}", new Vector3(-11.5f, -1.9f, bz), new Vector3(0f, bz * 19f, 0f), new Vector3(1.5f, 1.5f, 1.5f));
-            SpawnScaled(rockCluster, sceneryRoot.transform, $"CoastRock_R_{bz:F0}", new Vector3(11.5f, -1.9f, bz + 4f), new Vector3(0f, -bz * 29f, 0f), new Vector3(1.4f, 1.6f, 1.4f));
-        }
-
-        // Temple Ruins at Island 4 & Finish Sanctuary
-        SpawnScaled(ruinArch, sceneryRoot.transform, "TempleEntranceArch", new Vector3(0f, 0.78f, 108.5f), Vector3.zero, new Vector3(0.92f, 0.95f, 0.92f));
-        SpawnScaled(ruinArch, sceneryRoot.transform, "FinishSanctuaryArch", new Vector3(0f, 1.42f, 169.5f), Vector3.zero, new Vector3(0.92f, 0.95f, 0.92f));
-        SpawnScaled(ruinPillar, sceneryRoot.transform, "RuinPillar_L1", new Vector3(-4.2f, 0.78f, 120f), Vector3.zero, Vector3.one);
-        SpawnScaled(ruinPillar, sceneryRoot.transform, "RuinPillar_R1", new Vector3(4.2f, 0.78f, 120f), Vector3.zero, Vector3.one);
-        SpawnScaled(ruinPillar, sceneryRoot.transform, "RuinPillar_L2", new Vector3(-4.2f, 0.78f, 131f), Vector3.zero, Vector3.one);
-        SpawnScaled(ruinPillar, sceneryRoot.transform, "RuinPillar_R2", new Vector3(4.2f, 0.78f, 131f), Vector3.zero, Vector3.one);
-
-        // Properly normalized decorative cargo props & unused colored Red Gem accent on temple pillar!
-        if (propCrate != null) SpawnScaled(propCrate, sceneryRoot.transform, "BeachSupplyCrate_L", new Vector3(-2.8f, 0.45f, 3.2f), new Vector3(0f, 18f, 0f), Vector3.one);
-        if (propProt != null) SpawnScaled(propProt, sceneryRoot.transform, "TempleArmoredCrate_R", new Vector3(3.2f, 1.32f, 114f), new Vector3(0f, -15f, 0f), Vector3.one);
-        if (redGem != null) SpawnScaled(redGem, sceneryRoot.transform, "TempleRedGemRelic", new Vector3(-4.2f, 4.65f, 120f), Vector3.zero, Vector3.one);
-
-        GameObject player = Spawn(playerPrefab, null, new Vector3(0f, 1f, 0f), Vector3.zero);
-        Camera mainCam = CreateFollowCamera(player.transform, new Vector3(0f, 4.2f, -7.2f), new Color(0.32f, 0.72f, 0.96f));
-
-        float c0 = CrateSize * 0.5f;
-        float c8 = 0.8f + CrateSize * 0.5f;
-
-        CreatePrompt(promptsRoot.transform, new Vector3(0f, 1f, 2.5f), new Vector3(8f, 3f, 2f),
-            "WASD/Arrows: Move  |  Hold Space: Higher Jump (No double jump!)  |  X: Spin", 5f);
-        Spawn(crateBasic, cratesRoot.transform, new Vector3(-2f, c0, 7f), Vector3.zero);
-        Spawn(crateBasic, cratesRoot.transform, new Vector3(0f, c0, 7f), Vector3.zero);
-        Spawn(crateBasic, cratesRoot.transform, new Vector3(2f, c0, 7f), Vector3.zero);
-        SpawnWumpaLine(wumpaPrefab, fruitRoot.transform, new Vector3(0f, 0.9f, 9.5f), new Vector3(0f, 0f, 1.3f), 9);
-
-        CreatePrompt(promptsRoot.transform, new Vector3(0f, 1f, 19f), new Vector3(8f, 3f, 2f),
-            "Crab ahead! Press X to Spin into it or jump onto its top!", 4f);
-        SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(0f, 0f, 25f), new Vector3(4.2f, 0f, 0f), 2.4f);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(-3f, c0, 29f), Vector3.zero);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(3f, c0, 29f), Vector3.zero);
-
-        SpawnWumpaArc(wumpaPrefab, fruitRoot.transform, new Vector3(0f, 1.5f, 33.0f), new Vector3(0f, 0f, 1.1f), 4, 1.3f);
-        Spawn(crateBasic, cratesRoot.transform, new Vector3(-1.5f, c0, 40f), Vector3.zero);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(0f, c0, 40f), Vector3.zero);
-        Spawn(crateBasic, cratesRoot.transform, new Vector3(1.5f, c0, 40f), Vector3.zero);
-        SpawnWumpaLine(wumpaPrefab, fruitRoot.transform, new Vector3(0f, 0.95f, 48.0f), new Vector3(0f, 0f, 1.4f), 5);
-
-        CreatePrompt(promptsRoot.transform, new Vector3(0f, 1f, 55.5f), new Vector3(8f, 3f, 2f),
-            "Aku Aku Mask protects from hits (NOT from pits!)", 4f);
-        Spawn(crateAku, cratesRoot.transform, new Vector3(0f, c0, 58f), Vector3.zero);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(-2.2f, c0, 61.5f), Vector3.zero);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(2.2f, c0, 61.5f), Vector3.zero);
-        SpawnWumpaArc(wumpaPrefab, fruitRoot.transform, new Vector3(0f, 1.4f, 67.5f), new Vector3(0f, 0f, 1.2f), 4, 1.4f);
-
-        CreatePrompt(promptsRoot.transform, new Vector3(0f, 1f, 73.5f), new Vector3(8f, 3f, 2f),
-            "TNT! Spin or stomp to light fuse, then step OUTSIDE the red circle!", 4.5f);
-        Spawn(crateBasic, cratesRoot.transform, new Vector3(-1.2f, c0, 79f), Vector3.zero);
-        Spawn(crateTnt, cratesRoot.transform, new Vector3(0f, c0, 79f), Vector3.zero);
-        Spawn(crateBasic, cratesRoot.transform, new Vector3(1.2f, c0, 79f), Vector3.zero);
-        SpawnWumpaLine(wumpaPrefab, fruitRoot.transform, new Vector3(0f, 0.9f, 82f), new Vector3(0f, 0f, 1.3f), 6);
-
-        CreatePrompt(promptsRoot.transform, new Vector3(0f, 1f, 90.5f), new Vector3(8f, 3f, 2f),
-            "Checkpoint Crate (C): Smash to save your respawn position!", 4f);
-        Spawn(crateCheck, cratesRoot.transform, new Vector3(0f, c0, 94.5f), Vector3.zero);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(-2.4f, c0, 97f), Vector3.zero);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(2.4f, c0, 97f), Vector3.zero);
-
-        SpawnWumpaArc(wumpaPrefab, fruitRoot.transform, new Vector3(0f, 1.7f, 101.5f), new Vector3(0f, 0f, 1.2f), 5, 1.6f);
-        SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(0f, 0.8f, 117f), new Vector3(4.2f, 0f, 0f), 2.7f);
-        SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(0f, 0.8f, 126f), new Vector3(4.2f, 0f, 0f), 3.0f);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(-2.6f, c8, 121.5f), Vector3.zero);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(2.6f, c8, 121.5f), Vector3.zero);
-        SpawnWumpaArc(wumpaPrefab, fruitRoot.transform, new Vector3(0f, 1.7f, 134.5f), new Vector3(0f, 0f, 1.2f), 5, 1.5f);
-
-        CreatePrompt(promptsRoot.transform, new Vector3(0f, 1.8f, 141.0f), new Vector3(8f, 3f, 2f),
-            "Green NITRO explodes on any touch! Route around it (not needed for Gem).", 4.5f);
-        Spawn(crateLife, cratesRoot.transform, new Vector3(-2.5f, c8, 144f), Vector3.zero);
-        Spawn(crateAku, cratesRoot.transform, new Vector3(2.5f, c8, 144f), Vector3.zero);
-        Spawn(crateNitro, cratesRoot.transform, new Vector3(3.3f, c8, 151f), Vector3.zero);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(-2.2f, c8, 151f), Vector3.zero);
-        Spawn(crateTnt, cratesRoot.transform, new Vector3(0f, c8, 156f), Vector3.zero);
-        Spawn(crateBasic, cratesRoot.transform, new Vector3(-1.2f, c8, 156f), Vector3.zero);
-        SpawnWumpaLine(wumpaPrefab, fruitRoot.transform, new Vector3(0f, 1.7f, 146f), new Vector3(0f, 0f, 1.1f), 10);
-        SpawnWumpaArc(wumpaPrefab, fruitRoot.transform, new Vector3(0f, 1.9f, 165.0f), new Vector3(0f, 0f, 1.15f), 4, 1.2f);
-
-        float c14 = 1.45f + CrateSize * 0.5f;
-
-        Spawn(crateBasic, cratesRoot.transform, new Vector3(-1.8f, c14, 171f), Vector3.zero);
-        Spawn(crateWumpa, cratesRoot.transform, new Vector3(1.8f, c14, 171f), Vector3.zero);
-        Spawn(finishPrefab, null, new Vector3(0f, 1.45f, 176f), Vector3.zero);
-
-        CreateLevelGameManagerAndCanvas(1, "N. Sanity Beach", "Level2", -4f, player, mainCam.GetComponent<RunnerCameraFollow>());
-
-        EditorSceneManager.SaveScene(scene, "Assets/Scenes/Level1.unity");
+        EditorSceneManager.SaveScene(scene, "Assets/Scenes/ArcticAntics.unity");
     }
 
     // ==================== AFTER SCREENSHOTS ====================
 
-    [MenuItem("Crash Runner/Phase 3/3. Capture After Screenshots")]
+    [MenuItem("Crash Runner/Arctic Antics/3. Capture Screenshots")]
     public static void CaptureAfterScreenshots()
     {
         string outDir = Path.Combine(Application.dataPath, "..", "scratch", "before_after");
         Directory.CreateDirectory(outDir);
 
-        CaptureSceneShot("Assets/Scenes/Level1.unity", Path.Combine(outDir, "After_Level1.png"), new Vector3(-0.2f, 4.8f, -7.5f), new Vector3(0f, 1.4f, 6.0f));
-        CaptureSceneShot("Assets/Scenes/Level1.unity", Path.Combine(outDir, "After_Level1_Temple.png"), new Vector3(-1.5f, 5.2f, 100.5f), new Vector3(0f, 2.0f, 120.0f));
-        CaptureSceneShot("Assets/Scenes/Level2.unity", Path.Combine(outDir, "After_Level2.png"), new Vector3(-0.4f, 4.6f, -6.5f), new Vector3(0.0f, 1.2f, 8.0f));
-        CaptureSceneShot("Assets/Scenes/Level2.unity", Path.Combine(outDir, "After_Level2_Gorge.png"), new Vector3(7.2f, 5.2f, 32.0f), new Vector3(4.2f, 1.3f, 50.0f));
-        CaptureSceneShot("Assets/Scenes/Level2.unity", Path.Combine(outDir, "After_Level2_Bridge.png"), new Vector3(-2.5f, 5.4f, 76.0f), new Vector3(-8.5f, 2.3f, 95.0f));
-        CaptureSceneShot("Assets/Scenes/Level2.unity", Path.Combine(outDir, "After_Level2_Overview.png"), new Vector3(-22.0f, 38.0f, 18.0f), new Vector3(0.0f, 1.0f, 40.0f));
+        CaptureSceneShot("Assets/Scenes/MainMenu.unity", Path.Combine(outDir, "After_MainMenu.png"), new Vector3(0f, 0.2f, -6.5f), new Vector3(0f, 0.2f, 0f));
+        CaptureSceneShot("Assets/Scenes/ArcticAntics.unity", Path.Combine(outDir, "Arctic_Start.png"), new Vector3(-0.4f, 4.6f, -6.5f), new Vector3(0.0f, 1.2f, 8.0f));
+        CaptureSceneShot("Assets/Scenes/ArcticAntics.unity", Path.Combine(outDir, "Arctic_Gorge.png"), new Vector3(7.2f, 5.2f, 32.0f), new Vector3(4.2f, 1.3f, 50.0f));
+        CaptureSceneShot("Assets/Scenes/ArcticAntics.unity", Path.Combine(outDir, "Arctic_Finish.png"), new Vector3(-2.5f, 5.4f, 76.0f), new Vector3(-8.5f, 2.3f, 95.0f));
+        CaptureSceneShot("Assets/Scenes/ArcticAntics.unity", Path.Combine(outDir, "Arctic_Overview.png"), new Vector3(-22.0f, 38.0f, 18.0f), new Vector3(0.0f, 1.0f, 40.0f));
     }
 
     private static void CaptureSceneShot(string scenePath, string outputPng, Vector3 camPos, Vector3 lookAt)
@@ -1483,9 +1202,7 @@ public static class BuildEnvironmentsV3
         return go;
     }
 
-    private static void CreateLevelGameManagerAndCanvas(
-        int levelIndex, string displayName, string nextLevelName, float pitDeathY,
-        GameObject playerObj, RunnerCameraFollow cameraFollow)
+    private static void EnsureEventSystem()
     {
         if (Object.FindAnyObjectByType<EventSystem>() == null)
         {
@@ -1493,11 +1210,11 @@ public static class BuildEnvironmentsV3
             es.AddComponent<EventSystem>();
             es.AddComponent<StandaloneInputModule>();
         }
+    }
 
-        GameObject gameGo = new GameObject("RunnerGame");
-        RunnerGame game = gameGo.AddComponent<RunnerGame>();
-
-        GameObject canvasGo = new GameObject("GameCanvas");
+    private static Canvas CreateCanvas(string name)
+    {
+        GameObject canvasGo = new GameObject(name);
         Canvas canvas = canvasGo.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
@@ -1505,6 +1222,19 @@ public static class BuildEnvironmentsV3
         scaler.referenceResolution = new Vector2(1280f, 720f);
         scaler.matchWidthOrHeight = 0.5f;
         canvasGo.AddComponent<GraphicRaycaster>();
+        return canvas;
+    }
+
+    private static void CreateLevelGameManagerAndCanvas(
+        int levelIndex, string displayName, string nextLevelName, float pitDeathY,
+        GameObject playerObj, RunnerCameraFollow cameraFollow)
+    {
+        EnsureEventSystem();
+
+        GameObject gameGo = new GameObject("RunnerGame");
+        RunnerGame game = gameGo.AddComponent<RunnerGame>();
+
+        Canvas canvas = CreateCanvas("GameCanvas");
         Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         GameObject hudBg = new GameObject("HudBar");
