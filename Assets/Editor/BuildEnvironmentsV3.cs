@@ -893,7 +893,6 @@ public static class BuildEnvironmentsV3
         GameObject crateNitro = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrateNitro.prefab");
         GameObject blueGemPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Props/BlueGemRelic.prefab");
         GameObject greenGemPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Props/GreenGemRelic.prefab");
-        GameObject bridgePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Environment/WoodPlankBridge.prefab");
         GameObject arcticAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/ArcticAntics/arctic.obj");
 
         GameObject levelRoot = new GameObject("LevelGeometry");
@@ -1008,20 +1007,16 @@ public static class BuildEnvironmentsV3
             return trailPoints[trailPoints.Count - 1].x;
         }
 
-        // Place start stone/ice landing pad gently flush at z=0, + extension finish glacier ridge after Z=96
+        // Keep player strictly on the original arctic.obj terrain (invisible rear boundary behind Dolphin frustum edge only)
         float startY = SurfaceYAt(0f, 0f, 0f);
-        CreatePlatform(levelRoot.transform, "ArcticStartSafetyPatch", new Vector3(0f, startY - 0.54f, -1.5f), new Vector3(8.5f, 1.0f, 6.0f), arcticIceMat, noFriction);
+        GameObject backstop = new GameObject("ArcticStartBackstop (Invisible)");
+        backstop.transform.SetParent(hazardsRoot.transform, false);
+        backstop.transform.position = new Vector3(0f, startY + 2f, -3.2f);
+        BoxCollider backBc = backstop.AddComponent<BoxCollider>();
+        backBc.size = new Vector3(14f, 6f, 1.5f);
 
-        // Extend canyon trail across an icy chasm (Z=95 -> 104) with WoodPlankBridge + Finish glacier terrace at Z=106..120
-        float endTrailX = XAt(94f);
-        float endTrailY = SurfaceYAt(endTrailX, 94f, 2.2f);
-        if (bridgePrefab != null)
-        {
-            GameObject iceBridge = Spawn(bridgePrefab, levelRoot.transform, new Vector3(endTrailX, endTrailY + 0.06f, 100.5f), Vector3.zero);
-            iceBridge.name = "ArcticCanyonBridge";
-        }
-        float finishY = endTrailY + 0.1f;
-        CreatePlatform(levelRoot.transform, "ArcticFinishGlacier", new Vector3(endTrailX, finishY - 0.5f, 112.5f), new Vector3(9.5f, 1.0f, 15.0f), arcticIceMat, noFriction);
+        float finishX = XAt(94f);
+        float finishY = SurfaceYAt(finishX, 94f, 2.3f);
 
         // Spawn Player on actual arctic.obj start
         GameObject player = Spawn(playerPrefab, null, new Vector3(0f, startY + 0.9f, 0f), Vector3.zero);
@@ -1073,20 +1068,20 @@ public static class BuildEnvironmentsV3
 
         for (int i = 0; i < 6; i++)
         {
-            float wz = 76f + i * 1.8f;
+            float wz = 75f + i * 1.6f;
             float wx = XAt(wz);
             Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(wx, SurfaceYAt(wx, wz, y70) + 0.9f, wz), Vector3.zero);
         }
 
-        float x90 = XAt(90f); float y90 = SurfaceYAt(x90, 90f, 1.9f);
-        SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x90, y90, 90f), new Vector3(4.0f, 0f, 0f), 3.0f);
+        float x85 = XAt(85f); float y85 = SurfaceYAt(x85, 85f, 2.0f);
+        SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x85, y85, 85f), new Vector3(3.8f, 0f, 0f), 3.0f);
 
-        // 4. Bridge Crossing & Glacier Finish Sanctuary
-        SpawnWumpaArc(wumpaPrefab, fruitRoot.transform, new Vector3(endTrailX, endTrailY + 1.0f, 97.5f), new Vector3(0f, 0f, 1.3f), 5, 1.1f);
+        // 4. Finish Sanctuary directly on arctic.obj overlook terrace (no primitive cubes or tropical bridges)
+        float x90 = XAt(90f); float y90 = SurfaceYAt(x90, 90f, finishY);
         if (greenGemPrefab != null)
-            Spawn(greenGemPrefab, sceneryRoot.transform, new Vector3(endTrailX + 3.2f, finishY + 1.3f, 108f), Vector3.zero);
-        Spawn(crateLife, cratesRoot.transform, new Vector3(endTrailX, finishY + cHalf, 108f), Vector3.zero);
-        Spawn(finishPrefab, null, new Vector3(endTrailX, finishY, 115f), Vector3.zero);
+            Spawn(greenGemPrefab, sceneryRoot.transform, new Vector3(x90 + 2.4f, y90 + 1.2f, 90f), Vector3.zero);
+        Spawn(crateLife, cratesRoot.transform, new Vector3(x90, y90 + cHalf, 90f), Vector3.zero);
+        Spawn(finishPrefab, null, new Vector3(finishX, finishY, 94.5f), Vector3.zero);
 
         CreateLevelGameManagerAndCanvas(2, "Arctic Antics", "", -3.6f, player, mainCam.GetComponent<RunnerCameraFollow>());
 
@@ -1292,7 +1287,7 @@ public static class BuildEnvironmentsV3
         CaptureSceneShot("Assets/Scenes/Level1.unity", Path.Combine(outDir, "After_Level1_Temple.png"), new Vector3(-1.5f, 5.2f, 100.5f), new Vector3(0f, 2.0f, 120.0f));
         CaptureSceneShot("Assets/Scenes/Level2.unity", Path.Combine(outDir, "After_Level2.png"), new Vector3(-0.4f, 4.6f, -6.5f), new Vector3(0.0f, 1.2f, 8.0f));
         CaptureSceneShot("Assets/Scenes/Level2.unity", Path.Combine(outDir, "After_Level2_Gorge.png"), new Vector3(7.2f, 5.2f, 32.0f), new Vector3(4.2f, 1.3f, 50.0f));
-        CaptureSceneShot("Assets/Scenes/Level2.unity", Path.Combine(outDir, "After_Level2_Bridge.png"), new Vector3(0.0f, 5.4f, 60.0f), new Vector3(-5.2f, 1.8f, 88.0f));
+        CaptureSceneShot("Assets/Scenes/Level2.unity", Path.Combine(outDir, "After_Level2_Bridge.png"), new Vector3(-2.5f, 5.4f, 76.0f), new Vector3(-8.5f, 2.3f, 95.0f));
         CaptureSceneShot("Assets/Scenes/Level2.unity", Path.Combine(outDir, "After_Level2_Overview.png"), new Vector3(-22.0f, 38.0f, 18.0f), new Vector3(0.0f, 1.0f, 40.0f));
     }
 
