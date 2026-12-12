@@ -905,6 +905,9 @@ public static class BuildEnvironmentsV3
         GameObject crateNitro = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrateNitro.prefab");
         GameObject blueGemPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Props/BlueGemRelic.prefab");
         GameObject greenGemPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Props/GreenGemRelic.prefab");
+        GameObject redGemPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Props/RedGemRelic.prefab");
+        GameObject propCrate = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Props/PropStandardCrate.prefab");
+        GameObject propProt = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Props/PropProtectedCrate.prefab");
         GameObject arcticAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/ArcticAntics/arctic.obj");
 
         GameObject levelRoot = new GameObject("LevelGeometry");
@@ -1036,49 +1039,57 @@ public static class BuildEnvironmentsV3
         BoxCollider endBc = endStop.AddComponent<BoxCollider>();
         endBc.size = new Vector3(14f, 6f, 1.5f);
 
-        // Spawn Player on actual arctic.obj start
+        // Spawn Player on actual arctic.obj start with canyon-tuned eye-level chase camera
         GameObject player = Spawn(playerPrefab, null, new Vector3(0f, startY + 0.9f, 0f), Vector3.zero);
-        Camera mainCam = CreateFollowCamera(player.transform, new Vector3(0f, startY + 2.8f, -5.2f), new Color(0.55f, 0.78f, 0.96f), lateralFollow: 0.90f, maxLateral: 30f, camOffset: new Vector3(0f, 2.25f, -5.2f), fov: 62f);
+        Camera mainCam = CreateFollowCamera(player.transform, new Vector3(0f, startY + 2.9f, -5.6f), new Color(0.55f, 0.78f, 0.96f), lateralFollow: 0.90f, maxLateral: 30f, camOffset: new Vector3(0f, 2.40f, -5.6f), fov: 62f);
 
         float cHalf = CrateSize * 0.5f;
 
-        CreatePrompt(promptsRoot.transform, new Vector3(0f, startY + 1f, 3.0f), new Vector3(9f, 3f, 2f),
-            "Arctic Antics: Follow the frozen gorge, watch Crabs, TNT & Nitro crates!", 4.5f);
+        if (propCrate != null) SpawnScaled(propCrate, sceneryRoot.transform, "ArcticSupplyCrate_Start", new Vector3(-2.4f, startY + 0.52f, 3.8f), new Vector3(0f, 16f, 0f), Vector3.one);
 
-        // 1. Opening Canyon Crates & Wumpa line on arctic.obj snow road
+        CreatePrompt(promptsRoot.transform, new Vector3(0f, startY + 1f, 3.0f), new Vector3(9f, 3f, 2f),
+            "Arctic Antics: Spin/Stomp Crates & Crabs, dodge Green Nitro, hold Space for high jump!", 4.5f);
+
+        // 1. Opening Canyon Crates, Crab 1 & Wumpa line on arctic.obj snow road
         float x10 = XAt(10f); float y10 = SurfaceYAt(x10, 10f, 0.2f);
         Spawn(crateWumpa, cratesRoot.transform, new Vector3(x10 - 1.8f, y10 + cHalf, 10f), Vector3.zero);
+        Spawn(crateBasic, cratesRoot.transform, new Vector3(x10, y10 + cHalf, 10f), Vector3.zero);
         Spawn(crateAku, cratesRoot.transform, new Vector3(x10 + 1.8f, y10 + cHalf, 10f), Vector3.zero);
 
-        float x21 = XAt(21f); float y21 = SurfaceYAt(x21, 21f, 0.4f);
-        SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x21, y21, 21f), new Vector3(4.0f, 0f, 0f), 2.6f);
-        for (int i = 0; i < 6; i++)
-        {
-            float wz = 26f + i * 1.8f;
-            float wx = XAt(wz);
-            Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(wx, SurfaceYAt(wx, wz, y21) + 0.9f, wz), Vector3.zero);
-        }
+        float x20 = XAt(20f); float y20 = SurfaceYAt(x20, 20f, 0.4f);
+        SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x20, y20, 20f), new Vector3(4.0f, 0f, 0f), 2.6f);
+        if (redGemPrefab != null)
+            Spawn(redGemPrefab, sceneryRoot.transform, new Vector3(x20 - 3.0f, y20 + 1.3f, 23f), Vector3.zero);
 
-        // 2. Snow Bend Wumpa Breadcrumbs & Mid Canyon Checkpoint just before the castle gate
+        // Hurdle jump arc over Nitro hazard in log-chute bend
+        float x30 = XAt(30f); float y30 = SurfaceYAt(x30, 30f, 0.7f);
+        Spawn(crateNitro, cratesRoot.transform, new Vector3(x30, y30 + cHalf, 30f), Vector3.zero);
+        SpawnWumpaArc(wumpaPrefab, fruitRoot.transform, new Vector3(x30, y30 + 1.3f, 27.6f), new Vector3(0f, 0f, 1.25f), 5, 1.4f);
+
+        // 2. Snow Bend Wumpa Breadcrumbs & Mid Canyon Checkpoint before the stone archway
         CreatePrompt(promptsRoot.transform, new Vector3(XAt(38f), SurfaceYAt(XAt(38f), 38f, 0.7f) + 1f, 38f), new Vector3(10f, 3f, 2f),
-            "Follow the bend along the cobblestone gorge and smash the Checkpoint Crate!", 4f);
-        foreach (float gz in new[] { 40f, 44f, 48f, 52f })
+            "Smash the Checkpoint Crate (C) and follow the gorge through the fortress gate!", 4f);
+        foreach (float gz in new[] { 39f, 43f, 47f, 51f })
         {
             float gx = XAt(gz);
             Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(gx, SurfaceYAt(gx, gz, 1.0f) + 0.9f, gz), Vector3.zero);
         }
-        float x47 = XAt(47f); float y47 = SurfaceYAt(x47, 47f, 0.9f);
-        SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x47, y47, 47f), new Vector3(3.8f, 0f, 0f), 2.8f);
+        float x45 = XAt(45f); float y45 = SurfaceYAt(x45, 45f, 0.9f);
+        SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x45, y45, 45f), new Vector3(3.8f, 0f, 0f), 2.8f);
 
         float x56 = XAt(56f); float y56 = SurfaceYAt(x56, 56f, 1.1f);
         Spawn(crateCheck, cratesRoot.transform, new Vector3(x56, y56 + cHalf, 56f), Vector3.zero);
         Spawn(crateBasic, cratesRoot.transform, new Vector3(x56 - 1.8f, y56 + cHalf, 56f), Vector3.zero);
         Spawn(crateWumpa, cratesRoot.transform, new Vector3(x56 + 1.8f, y56 + cHalf, 56f), Vector3.zero);
+        if (propProt != null)
+            SpawnScaled(propProt, sceneryRoot.transform, "ArcticFortressArmoredCrate", new Vector3(x56 - 3.0f, y56 + 0.55f, 54.5f), new Vector3(0f, 22f, 0f), Vector3.one);
 
         if (blueGemPrefab != null)
             Spawn(blueGemPrefab, sceneryRoot.transform, new Vector3(x56 + 2.5f, y56 + 1.1f, 57f), Vector3.zero);
 
-        // 3. Upper Gorge Gauntlet beyond the castle doorway (Nitro, TNT + Basic chain, Crab, Wumpa trail)
+        // 3. Upper Gorge Gauntlet beyond the stone doorway (Nitro, TNT + Basic chain, Wumpa trail, Crab)
+        CreatePrompt(promptsRoot.transform, new Vector3(XAt(67f), SurfaceYAt(XAt(67f), 67f, 1.4f) + 1f, 67f), new Vector3(10f, 3f, 2f),
+            "Light TNT and step back! Dodge Green Nitro (excluded from Gem).", 4f);
         float x70 = XAt(70f); float y70 = SurfaceYAt(x70, 70f, 1.4f);
         Spawn(crateNitro, cratesRoot.transform, new Vector3(x70 - 2.0f, y70 + cHalf, 70f), Vector3.zero);
         Spawn(crateTnt, cratesRoot.transform, new Vector3(x70 + 1.8f, y70 + cHalf, 71f), Vector3.zero);
@@ -1094,10 +1105,11 @@ public static class BuildEnvironmentsV3
         float x85 = XAt(85f); float y85 = SurfaceYAt(x85, 85f, 2.0f);
         SpawnCrab(crabPrefab, enemiesRoot.transform, new Vector3(x85, y85, 85f), new Vector3(3.8f, 0f, 0f), 3.0f);
 
-        // 4. Finish Sanctuary directly on arctic.obj overlook terrace (no primitive cubes or tropical bridges)
+        // 4. Finish Sanctuary directly on arctic.obj overlook terrace
         float x90 = XAt(90f); float y90 = SurfaceYAt(x90, 90f, finishY);
         if (greenGemPrefab != null)
             Spawn(greenGemPrefab, sceneryRoot.transform, new Vector3(x90 + 2.4f, y90 + 1.2f, 90f), Vector3.zero);
+        Spawn(crateWumpa, cratesRoot.transform, new Vector3(x90 - 1.8f, y90 + cHalf, 89.5f), Vector3.zero);
         Spawn(crateLife, cratesRoot.transform, new Vector3(x90, y90 + cHalf, 90f), Vector3.zero);
         Spawn(finishPrefab, null, new Vector3(finishX, finishY, 94.5f), Vector3.zero);
 
