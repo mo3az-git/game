@@ -5,6 +5,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 
 [InitializeOnLoad]
 public static class PlayModeGameplayVerifier
@@ -259,6 +260,7 @@ public sealed class GameplayVerifierDriver : MonoBehaviour
 
     private void Awake()
     {
+        DontDestroyOnLoad(gameObject);
         Application.logMessageReceived += OnUnityLog;
         EditorApplication.LockReloadAssemblies();
         assembliesLocked = true;
@@ -949,40 +951,69 @@ public sealed class GameplayVerifierDriver : MonoBehaviour
     // ---------------- Scenario 8: Menu Save/Load & Clear Gem Requirement ----------------
     private void Step_08_MenuSaveGem()
     {
-        player.SetEditorInputOverride(true, 0f, 0f);
+        if (player != null) player.SetEditorInputOverride(true, 0f, 0f);
 
         int prevHasSave = PlayerPrefs.GetInt(RunnerGame.KeyHasSave, 0);
         int prevLives = PlayerPrefs.GetInt(RunnerGame.KeyLives, 3);
         int prevGem = PlayerPrefs.GetInt(RunnerGame.KeyGemPrefix + 1, 0);
 
-        PlayerPrefs.SetInt(RunnerGame.KeyHasSave, 1);
-        PlayerPrefs.SetInt(RunnerGame.KeyLives, 5);
-        PlayerPrefs.SetInt(RunnerGame.KeyGemPrefix + 1, 1);
-        PlayerPrefs.Save();
-        bool savedOk = PlayerPrefs.GetInt(RunnerGame.KeyHasSave, 0) == 1
-            && PlayerPrefs.GetInt(RunnerGame.KeyLives, 0) == 5
-            && PlayerPrefs.GetInt(RunnerGame.KeyGemPrefix + 1, 0) == 1;
+        if (stepIndex == 0)
+        {
+            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+            stepIndex = 1;
+            subTime = 0f;
+            return;
+        }
+        if (stepIndex == 1)
+        {
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "MainMenu" || subTime < 0.25f) return;
+            Button startBtn = GameObject.Find("PressStartButton")?.GetComponent<Button>();
+            startBtn?.onClick.Invoke();
+            stepIndex = 2;
+            subTime = 0f;
+            return;
+        }
+        if (stepIndex == 2)
+        {
+            if (subTime < 0.2f) return;
+            Button newBtn = GameObject.Find("NewGameButton")?.GetComponent<Button>();
+            newBtn?.onClick.Invoke();
+            stepIndex = 3;
+            subTime = 0f;
+            return;
+        }
+        if (stepIndex == 3)
+        {
+            if (subTime < 0.2f) return;
+            MainMenuController menu = FindAnyObjectByType<MainMenuController>();
+            Button arcticBtn = GameObject.Find("ArcticAnticsButton")?.GetComponent<Button>();
+            s8ResetOk = menu != null && arcticBtn != null
+                && PlayerPrefs.GetInt(RunnerGame.KeyLives, 0) == 3
+                && PlayerPrefs.GetInt(RunnerGame.KeyGemPrefix + 1, -1) == 0;
+            arcticBtn?.onClick.Invoke();
+            stepIndex = 4;
+            subTime = 0f;
+            return;
+        }
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "ArcticAntics" || subTime < 0.25f) return;
 
-        // Verify New Game reset state via a temporary inactive controller helper
-        PlayerPrefs.SetInt(RunnerGame.KeyHasSave, 1);
-        PlayerPrefs.SetInt(RunnerGame.KeyLives, 3);
-        PlayerPrefs.SetInt(RunnerGame.KeyGemPrefix + 1, 0);
-        PlayerPrefs.Save();
-        bool resetOk = PlayerPrefs.GetInt(RunnerGame.KeyLives, 0) == 3
-            && PlayerPrefs.GetInt(RunnerGame.KeyGemPrefix + 1, -1) == 0;
+        game = RunnerGame.Instance;
+        player = FindAnyObjectByType<RunnerPlayerController>();
+        if (game == null || player == null) return;
 
-        bool nitroExcluded = game != null && game.TotalCountedCrates == s8InitialNonNitroCrates && s8InitialAllCrates > s8InitialNonNitroCrates && game.TotalCountedCrates >= 10;
+        bool nitroExcluded = game.TotalCountedCrates == s8InitialNonNitroCrates && s8InitialAllCrates > s8InitialNonNitroCrates && game.TotalCountedCrates >= 10;
 
         PlayerPrefs.SetInt(RunnerGame.KeyHasSave, prevHasSave);
         PlayerPrefs.SetInt(RunnerGame.KeyLives, prevLives);
         PlayerPrefs.SetInt(RunnerGame.KeyGemPrefix + 1, prevGem);
         PlayerPrefs.Save();
 
-        bool ok = savedOk && resetOk && nitroExcluded;
-        RecordCheck($"SCENARIO 8 Save/Gem: savedOk={savedOk} resetOk={resetOk} countedCrates={game?.TotalCountedCrates}/{s8InitialNonNitroCrates} (all={s8InitialAllCrates})", ok);
+        bool ok = s8ResetOk && nitroExcluded;
+        RecordCheck($"SCENARIO 8 Menu/Flow/Crates: realMenuAndNewGame={s8ResetOk} countedCrates={game.TotalCountedCrates}/{s8InitialNonNitroCrates} (all={s8InitialAllCrates})", ok);
         AdvancePhase();
     }
 
+    private bool s8ResetOk;
     private int s8InitialAllCrates, s8InitialNonNitroCrates;
 
     // ---------------- Helpers ----------------

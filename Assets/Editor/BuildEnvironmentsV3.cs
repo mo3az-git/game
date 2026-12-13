@@ -347,6 +347,13 @@ public static class BuildEnvironmentsV3
             pso.FindProperty("dropShadow").objectReferenceValue = ds;
             pso.ApplyModifiedPropertiesWithoutUndo();
         }
+        CapsuleCollider pCap = playerRoot.GetComponent<CapsuleCollider>();
+        if (pCap != null)
+        {
+            pCap.radius = 0.34f;
+            pCap.height = 1.38f;
+            pCap.center = new Vector3(0f, -0.31f, 0f);
+        }
         PrefabUtility.SaveAsPrefabAsset(playerRoot, playerPath);
         PrefabUtility.UnloadPrefabContents(playerRoot);
     }
@@ -1054,10 +1061,26 @@ public static class BuildEnvironmentsV3
         if (blueGemPrefab != null)
             Spawn(blueGemPrefab, sceneryRoot.transform, new Vector3(x56 + 1.4f, SurfaceYAt(x56 + 1.4f, 57f, y56) + 0.85f, 57f), Vector3.zero);
 
+        // Probe exact unobstructed doorway X center across Z=56.5..62.5 at waist height
+        float doorSumX = 0f;
+        int doorHits = 0;
+        float probeY = y56 + 0.65f;
+        for (float tx = 4.0f; tx <= 8.5f; tx += 0.15f)
+        {
+            if (!arcticCollider.Raycast(new Ray(new Vector3(tx, probeY, 56.5f), Vector3.forward), out _, 6.0f))
+            {
+                doorSumX += tx;
+                doorHits++;
+            }
+        }
+        float doorX = doorHits > 0 ? (doorSumX / doorHits) : 5.75f;
+        Debug.Log($"[ArcticDoorway] openSamples={doorHits} doorCenterX={doorX:F2} (XAt59={XAt(59f):F2})");
+
         // 3. Upper Gorge Gauntlet beyond the stone doorway (Nitro, TNT + Basic chain, Wumpa trail, Crab)
         foreach (float gz in new[] { 58.2f, 59.8f, 61.4f, 63.0f, 64.6f, 66.2f, 67.8f })
         {
-            float gx = XAt(gz);
+            float tDoor = gz <= 61.4f ? 1f : (gz <= 64.6f ? Mathf.InverseLerp(64.6f, 61.4f, gz) : 0f);
+            float gx = Mathf.Lerp(XAt(gz), doorX, tDoor);
             Spawn(wumpaPrefab, fruitRoot.transform, new Vector3(gx, SurfaceYAt(gx, gz, y56) + 0.9f, gz), Vector3.zero);
         }
         float x64 = XAt(64f) + 1.3f; float y64 = SurfaceYAt(x64, 64f, 1.3f);
