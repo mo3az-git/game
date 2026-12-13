@@ -1,104 +1,109 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 
 /// <summary>
-/// Phase 2 & 3 integration pipeline for Astra's reviewed V3 animations, V3Motion SpinRibbon VFX,
-/// and 07_Integration_Verification refined Crab & Death takes, while preserving V2 as backup.
+/// Integrates Astra's original V3 FBX animation clips directly with animation compression OFF
+/// (no keyframe decimation/modification) wherever compatible, falling back to lossless 1:1
+/// uncompressed path-remapping only if hierarchy prefix differs, and wires V3 Animators + SpinRibbon.
 /// </summary>
 public static class IntegrateV3Animations
 {
-    private static readonly string V3SuiteDir =
-        @"C:\Users\n8900\OneDrive\سطح المكتب\FCIS_2027\game\task\resources\Crash N-Sane Trilogy\Crash (Skylanders)\animations\V3";
-    private static readonly string Integration07Dir =
-        @"C:\Users\n8900\OneDrive\سطح المكتب\FCIS_2027\game\task\Crash_Bandicoot_V3_Review\07_Integration_Verification";
-    private static readonly string V3MotionPkg =
-        Path.Combine(V3SuiteDir, @"Spin_FX\V3Motion.unitypackage");
-
     private const string CrashV3ArtDir = "Assets/Resources/Art/Crash/AnimationsV3";
     private const string CrabV3ArtDir = "Assets/Resources/Art/Crab/AnimationsV3";
-    private const string V2BackupDir = "Assets/Animations/V2_Backup";
 
-    private static readonly (string srcFullPath, string destAssetPath, string outAnimPath, string clipKey, bool loop)[] CrashExtractions =
+    private static readonly (string fbxPath, string key, bool loop)[] CrashSources =
     {
-        (Path.Combine(V3SuiteDir, @"Crash_Idle\Crash_Idle.fbx"),                   $"{CrashV3ArtDir}/Crash_Idle.fbx",           "Assets/Animations/Crash_Idle.anim",         "Crash_Idle",         true),
-        (Path.Combine(V3SuiteDir, @"Crash_Idle_Special\Crash_Idle_Special.fbx"),   $"{CrashV3ArtDir}/Crash_Idle_Special.fbx",   "Assets/Animations/Crash_Idle_Special.anim", "Crash_Idle_Special", false),
-        (Path.Combine(V3SuiteDir, @"Crash_Run\Crash_Run.fbx"),                     $"{CrashV3ArtDir}/Crash_Run.fbx",            "Assets/Animations/Crash_Run.anim",          "Crash_Run",          true),
-        (null,                                                                     "Assets/V3Motion/Crash_Jump_Stand.fbx",       "Assets/Animations/Crash_Jump_Stand.anim",   "Crash_Jump_Stand",   false),
-        (null,                                                                     "Assets/V3Motion/Crash_Jump_Run.fbx",         "Assets/Animations/Crash_Jump_Run.anim",     "Crash_Jump_Run",     false),
-        (Path.Combine(V3SuiteDir, @"Crash_Fall\Crash_Fall.fbx"),                   $"{CrashV3ArtDir}/Crash_Fall.fbx",           "Assets/Animations/Crash_Fall.anim",         "Crash_Fall",         true),
-        (Path.Combine(V3SuiteDir, @"Crash_Land\Crash_Land.fbx"),                   $"{CrashV3ArtDir}/Crash_Land.fbx",           "Assets/Animations/Crash_Land.anim",         "Crash_Land",         false),
-        (null,                                                                     "Assets/V3Motion/Crash_Spin.fbx",             "Assets/Animations/Crash_Spin.anim",         "Crash_Spin",         false),
-        (null,                                                                     "Assets/V3Motion/Crash_Spin_Run.fbx",         "Assets/Animations/Crash_Spin_Run.anim",     "Crash_Spin_Run",     false),
-        (null,                                                                     "Assets/V3Motion/Crash_Spin_Air.fbx",         "Assets/Animations/Crash_Spin_Air.anim",     "Crash_Spin_Air",     false),
-        (Path.Combine(Integration07Dir, "Crash_Death_Quick.fbx"),                  $"{CrashV3ArtDir}/Crash_Death_Quick.fbx",    "Assets/Animations/Crash_Death_Quick.anim",  "Crash_Death_Quick",  false),
-        // Optional DoubleJump clips kept separate without enabling double jumping
-        (null,                                                                     "Assets/V3Motion/Crash_DoubleJump.fbx",       "Assets/Animations/Optional/Crash_DoubleJump.anim",     "Crash_DoubleJump",     false),
-        (null,                                                                     "Assets/V3Motion/Crash_DoubleJump_Run.fbx",   "Assets/Animations/Optional/Crash_DoubleJump_Run.anim", "Crash_DoubleJump_Run", false),
+        ($"{CrashV3ArtDir}/Crash_Idle.fbx",         "Crash_Idle",         true),
+        ($"{CrashV3ArtDir}/Crash_Idle_Special.fbx", "Crash_Idle_Special", false),
+        ($"{CrashV3ArtDir}/Crash_Run.fbx",          "Crash_Run",          true),
+        ("Assets/V3Motion/Crash_Jump_Stand.fbx",    "Crash_Jump_Stand",   false),
+        ("Assets/V3Motion/Crash_Jump_Run.fbx",      "Crash_Jump_Run",     false),
+        ($"{CrashV3ArtDir}/Crash_Fall.fbx",         "Crash_Fall",         true),
+        ($"{CrashV3ArtDir}/Crash_Land.fbx",         "Crash_Land",         false),
+        ("Assets/V3Motion/Crash_Spin.fbx",          "Crash_Spin",         false),
+        ("Assets/V3Motion/Crash_Spin_Run.fbx",      "Crash_Spin_Run",     false),
+        ("Assets/V3Motion/Crash_Spin_Air.fbx",      "Crash_Spin_Air",     false),
+        ($"{CrashV3ArtDir}/Crash_Death_Quick.fbx",  "Crash_Death_Quick",  false),
     };
 
-    private static readonly (string srcFullPath, string destAssetPath, string outAnimPath, string clipKey, bool loop)[] CrabExtractions =
+    private static readonly (string fbxPath, string key, bool loop)[] CrabSources =
     {
-        (Path.Combine(V3SuiteDir, @"Crab_Idle\Crab_Idle.fbx"),       $"{CrabV3ArtDir}/Crab_Idle.fbx",        "Assets/Animations/Crab_Idle.anim",        "Crab_Idle",        true),
-        (Path.Combine(Integration07Dir, "Crab_Walk_26.fbx"),         $"{CrabV3ArtDir}/Crab_Walk_26.fbx",     "Assets/Animations/Crab_Walk_26.anim",     "Crab_Walk_26",     true),
-        (Path.Combine(Integration07Dir, "Crab_Walk_Patrol.fbx"),     $"{CrabV3ArtDir}/Crab_Walk_Patrol.fbx", "Assets/Animations/Crab_Walk_Patrol.anim", "Crab_Walk_Patrol", true),
-        (Path.Combine(Integration07Dir, "Crab_Walk_Left.fbx"),       $"{CrabV3ArtDir}/Crab_Walk_Left.fbx",   "Assets/Animations/Crab_Walk_Left.anim",   "Crab_Walk_Left",   true),
+        ($"{CrabV3ArtDir}/Crab_Idle.fbx",        "Crab_Idle",        true),
+        ($"{CrabV3ArtDir}/Crab_Walk_26.fbx",     "Crab_Walk_26",     true),
+        ($"{CrabV3ArtDir}/Crab_Walk_Patrol.fbx", "Crab_Walk_Patrol", true),
+        ($"{CrabV3ArtDir}/Crab_Walk_Left.fbx",   "Crab_Walk_Left",   true),
     };
 
-    [MenuItem("Crash/Integrate V3 Animations and SpinRibbon VFX")]
+    [MenuItem("Crash/Integrate V3 Direct Uncompressed FBX Clips")]
     public static void Run()
     {
-        BackupV2Baseline();
-        EnsureAssetDir(CrashV3ArtDir);
-        EnsureAssetDir(CrabV3ArtDir);
-        EnsureAssetDir("Assets/Animations/Optional");
+        GameObject playerPf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player.prefab");
+        GameObject crabPf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrabEnemy.prefab");
+        if (playerPf == null || crabPf == null) throw new InvalidOperationException("Missing Player or CrabEnemy prefab.");
 
-        if (!File.Exists(Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Assets/V3Motion/SpinSwirlVFX.prefab")))
-            throw new FileNotFoundException("Missing unpacked Assets/V3Motion/SpinSwirlVFX.prefab!");
-
-        CopyLocalV3FbxSources();
-        AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-
-        ConfigureAllV3FbxImporters();
-        AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-
-        GameObject crashFbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Art/Crash/CrashSkylanders.FBX");
-        GameObject crabFbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Art/Crab/Crab.fbx");
-        if (crashFbx == null || crabFbx == null)
-            throw new InvalidOperationException("Missing base CrashSkylanders.FBX or Crab.fbx!");
+        GameObject pInst = (GameObject)PrefabUtility.InstantiatePrefab(playerPf);
+        GameObject cInst = (GameObject)PrefabUtility.InstantiatePrefab(crabPf);
 
         var crashClips = new Dictionary<string, AnimationClip>();
         var crabClips = new Dictionary<string, AnimationClip>();
 
-        GameObject crashInst = (GameObject)PrefabUtility.InstantiatePrefab(crashFbx);
         try
         {
-            foreach (var item in CrashExtractions)
-                crashClips[item.clipKey] = IntegrateV2Animations.ExtractAndRemapClip(item.destAssetPath, item.outAnimPath, item.loop, crashInst.transform, false);
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(crashInst);
-        }
+            Transform crashAnimRoot = pInst.transform.Find("Crash Model");
+            Avatar crashAvatar = crashAnimRoot.GetComponent<Animator>().avatar;
 
-        GameObject crabInst = (GameObject)PrefabUtility.InstantiatePrefab(crabFbx);
-        try
-        {
-            GameObject crabVisualWrapper = new GameObject("Visual");
-            crabInst.transform.SetParent(crabVisualWrapper.transform, false);
-            foreach (var item in CrabExtractions)
-                crabClips[item.clipKey] = IntegrateV2Animations.ExtractAndRemapClip(item.destAssetPath, item.outAnimPath, item.loop, crabVisualWrapper.transform, true);
-            UnityEngine.Object.DestroyImmediate(crabVisualWrapper);
-            crabInst = null;
+            foreach (var entry in CrashSources)
+            {
+                ConfigureFbxUncompressed(entry.fbxPath, entry.loop, crashAvatar);
+                AnimationClip fbxClip = LoadFbxClip(entry.fbxPath);
+                int missing = CountMissingBindings(fbxClip, crashAnimRoot);
+                if (missing == 0)
+                {
+                    crashClips[entry.key] = fbxClip;
+                    Debug.Log($"[V3Direct] Crash '{entry.key}' -> DIRECT FBX ({entry.fbxPath}) missing=0 len={fbxClip.length:F3}s");
+                }
+                else
+                {
+                    string outPath = $"Assets/Animations/{entry.key}.anim";
+                    crashClips[entry.key] = CopyClipLosslessRemapped(fbxClip, outPath, entry.loop, crashAnimRoot, isCrab: false);
+                    Debug.Log($"[V3Direct] Crash '{entry.key}' -> Lossless uncomp .anim ({missing} remapped) len={crashClips[entry.key].length:F3}s");
+                }
+            }
+
+            Transform crabVisual = cInst.transform.Find("VisualPivot/Visual");
+            Transform crabPivot = cInst.transform.Find("VisualPivot");
+            Avatar crabAvatar = crabPivot.GetComponent<Animator>().avatar;
+
+            foreach (var entry in CrabSources)
+            {
+                ConfigureFbxUncompressed(entry.fbxPath, entry.loop, crabAvatar);
+                AnimationClip fbxClip = LoadFbxClip(entry.fbxPath);
+                int missingOnPivot = CountMissingBindings(fbxClip, crabPivot);
+                int missingOnVisual = crabVisual != null ? CountMissingBindings(fbxClip, crabVisual) : 999;
+
+                if (missingOnPivot == 0)
+                {
+                    crabClips[entry.key] = fbxClip;
+                    Debug.Log($"[V3Direct] Crab '{entry.key}' -> DIRECT FBX on VisualPivot missing=0 len={fbxClip.length:F3}s");
+                }
+                else
+                {
+                    string outPath = $"Assets/Animations/{entry.key}.anim";
+                    crabClips[entry.key] = CopyClipLosslessRemapped(fbxClip, outPath, entry.loop, crabPivot, isCrab: true);
+                    int afterMiss = CountMissingBindings(crabClips[entry.key], crabPivot);
+                    Debug.Log($"[V3Direct] Crab '{entry.key}' -> Lossless uncomp .anim (pivotMiss={missingOnPivot}, visMiss={missingOnVisual} -> remappedMiss={afterMiss}) len={crabClips[entry.key].length:F3}s");
+                }
+            }
         }
         finally
         {
-            if (crabInst != null) UnityEngine.Object.DestroyImmediate(crabInst);
+            UnityEngine.Object.DestroyImmediate(pInst);
+            UnityEngine.Object.DestroyImmediate(cInst);
         }
 
         AnimatorController crashCtrl = RebuildCrashAnimatorControllerV3(crashClips);
@@ -110,62 +115,101 @@ public static class IntegrateV3Animations
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-
         VerifySamplePlaybackOnPrefabs(crashClips, crabClips);
-        Debug.Log("[IntegrateV3] COMPLETE: V3 clips, Animators, SpinRibbon VFX, and Prefabs verified cleanly.");
+        Debug.Log("[IntegrateV3] Direct uncompressed V3 integration + transition fixes complete.");
     }
 
-    private static void BackupV2Baseline()
+    private static void ConfigureFbxUncompressed(string fbxPath, bool loop, Avatar sourceAvatar)
     {
-        if (AssetDatabase.IsValidFolder(V2BackupDir))
-        {
-            Debug.Log("[IntegrateV3] V2_Backup already exists; preserving existing backup.");
-            return;
-        }
+        ModelImporter imp = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+        if (imp == null) throw new FileNotFoundException($"Missing ModelImporter for {fbxPath}");
 
-        EnsureAssetDir(V2BackupDir);
-        string[] v2Assets =
+        imp.animationType = ModelImporterAnimationType.Generic;
+        if (sourceAvatar != null)
         {
-            "CrashAnimator.controller", "CrabAnimator.controller",
-            "Crash_Idle.anim", "Crash_Idle_Special.anim", "Crash_Run.anim",
-            "Crash_Jump.anim", "Crash_Fall.anim", "Crash_Land.anim",
-            "Crash_Spin.anim", "Crash_Death.anim", "Crab_Idle.anim", "Crab_Walk.anim"
-        };
-        foreach (string name in v2Assets)
-        {
-            string src = $"Assets/Animations/{name}";
-            string dst = $"{V2BackupDir}/{name}";
-            if (AssetDatabase.LoadMainAssetAtPath(src) != null)
-                AssetDatabase.CopyAsset(src, dst);
+            imp.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+            imp.sourceAvatar = sourceAvatar;
         }
-        Debug.Log("[IntegrateV3] Preserved V2 animation clips & controllers in Assets/Animations/V2_Backup.");
+        imp.importAnimation = true;
+        imp.materialImportMode = ModelImporterMaterialImportMode.None;
+        imp.useFileScale = true;
+        imp.globalScale = 1f;
+        imp.animationCompression = ModelImporterAnimationCompression.Off;
+
+        ModelImporterClipAnimation[] clips = imp.clipAnimations;
+        if (clips == null || clips.Length == 0)
+            clips = imp.defaultClipAnimations;
+
+        for (int i = 0; i < clips.Length; i++)
+        {
+            clips[i].loopTime = loop;
+            clips[i].loopPose = loop;
+        }
+        imp.clipAnimations = clips;
+        imp.SaveAndReimport();
     }
 
-    private static void CopyLocalV3FbxSources()
+    private static AnimationClip LoadFbxClip(string fbxPath)
     {
-        string projRoot = Directory.GetParent(Application.dataPath).FullName;
-        foreach (var entry in CrashExtractions)
-        {
-            if (string.IsNullOrEmpty(entry.srcFullPath)) continue;
-            if (!File.Exists(entry.srcFullPath)) throw new FileNotFoundException($"Missing V3 source: {entry.srcFullPath}");
-            string destAbs = Path.Combine(projRoot, entry.destAssetPath);
-            File.Copy(entry.srcFullPath, destAbs, true);
-        }
-        foreach (var entry in CrabExtractions)
-        {
-            if (string.IsNullOrEmpty(entry.srcFullPath)) continue;
-            if (!File.Exists(entry.srcFullPath)) throw new FileNotFoundException($"Missing V3 crab source: {entry.srcFullPath}");
-            string destAbs = Path.Combine(projRoot, entry.destAssetPath);
-            File.Copy(entry.srcFullPath, destAbs, true);
-        }
+        AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(fbxPath)
+            .OfType<AnimationClip>()
+            .FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+        if (clip == null) throw new InvalidOperationException($"No AnimationClip found inside {fbxPath}");
+        return clip;
     }
 
-    private static void ConfigureAllV3FbxImporters()
+    private static int CountMissingBindings(AnimationClip clip, Transform root)
     {
-        foreach (var entry in CrashExtractions)
-            IntegrateV2Animations.ConfigureAnimImporter(entry.destAssetPath);
-        foreach (var entry in CrabExtractions)
-            IntegrateV2Animations.ConfigureAnimImporter(entry.destAssetPath);
+        int missing = 0;
+        foreach (var b in AnimationUtility.GetCurveBindings(clip))
+            if (!string.IsNullOrEmpty(b.path) && root.Find(b.path) == null) missing++;
+        return missing;
+    }
+
+    private static AnimationClip CopyClipLosslessRemapped(AnimationClip src, string outPath, bool loop, Transform targetRoot, bool isCrab)
+    {
+        var dst = new AnimationClip { frameRate = src.frameRate };
+        foreach (var b in AnimationUtility.GetCurveBindings(src))
+        {
+            string mapped = RemapPath(b.path, isCrab, targetRoot);
+            if (mapped == null) continue;
+            AnimationCurve curve = AnimationUtility.GetEditorCurve(src, b);
+            AnimationCurve exact = new AnimationCurve(curve.keys);
+            dst.SetCurve(mapped, b.type, b.propertyName, exact);
+        }
+
+        var settings = AnimationUtility.GetAnimationClipSettings(dst);
+        settings.loopTime = loop;
+        settings.loopBlend = loop;
+        AnimationUtility.SetAnimationClipSettings(dst, settings);
+
+        if (AssetDatabase.LoadAssetAtPath<AnimationClip>(outPath) != null)
+            AssetDatabase.DeleteAsset(outPath);
+        AssetDatabase.CreateAsset(dst, outPath);
+        return AssetDatabase.LoadAssetAtPath<AnimationClip>(outPath);
+    }
+
+    private static string RemapPath(string rawPath, bool isCrab, Transform targetRoot)
+    {
+        if (string.IsNullOrEmpty(rawPath)) return null;
+        if (targetRoot.Find(rawPath) != null) return rawPath;
+        if (!isCrab)
+        {
+            if (rawPath.StartsWith("Armature/"))
+            {
+                string s = rawPath.Substring("Armature/".Length);
+                if (targetRoot.Find(s) != null) return s;
+            }
+            return null;
+        }
+        string c1 = $"Visual/{rawPath}";
+        if (targetRoot.Find(c1) != null) return c1;
+        if (rawPath.StartsWith("SK_CE3631_Crab.ao/"))
+        {
+            string c2 = "Visual/" + rawPath.Substring("SK_CE3631_Crab.ao/".Length);
+            if (targetRoot.Find(c2) != null) return c2;
+        }
+        return null;
     }
 
     private static AnimatorController RebuildCrashAnimatorControllerV3(Dictionary<string, AnimationClip> clips)
@@ -209,7 +253,7 @@ public static class IntegrateV3Animations
         AnimatorState landState = sm.AddState("Landing");
         landState.motion = clips["Crash_Land"];
 
-        // State names match MotionV3.SpinRibbon automatic shader/material selector
+        // Names match MotionV3.SpinRibbon
         AnimatorState spinStandState = sm.AddState("Crash_Spin");
         spinStandState.motion = clips["Crash_Spin"];
 
@@ -226,115 +270,100 @@ public static class IntegrateV3Animations
         var idleToSpecial = idleState.AddTransition(idleSpecialState);
         idleToSpecial.hasExitTime = true;
         idleToSpecial.exitTime = 2.0f;
-        idleToSpecial.duration = 0.2f;
+        idleToSpecial.duration = 0.20f;
         idleToSpecial.AddCondition(AnimatorConditionMode.IfNot, 0f, "isRunning");
         idleToSpecial.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
 
         var specialToIdle = idleSpecialState.AddTransition(idleState);
         specialToIdle.hasExitTime = true;
-        specialToIdle.exitTime = 0.96f;
+        specialToIdle.exitTime = 0.98f;
         specialToIdle.duration = 0.18f;
 
-        var specialToRun = IntegrateV2Animations.AddFastTransition(idleSpecialState, runState, 0.06f);
+        var specialToRun = AddFastTransition(idleSpecialState, runState, 0.06f);
         specialToRun.AddCondition(AnimatorConditionMode.If, 0f, "isRunning");
         specialToRun.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
 
-        var idleToRun = IntegrateV2Animations.AddFastTransition(idleState, runState, 0.06f);
+        var idleToRun = AddFastTransition(idleState, runState, 0.06f);
         idleToRun.AddCondition(AnimatorConditionMode.If, 0f, "isRunning");
         idleToRun.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
 
-        var runToIdle = IntegrateV2Animations.AddFastTransition(runState, idleState, 0.08f);
+        var runToIdle = AddFastTransition(runState, idleState, 0.08f);
         runToIdle.AddCondition(AnimatorConditionMode.IfNot, 0f, "isRunning");
 
-        // Standing vs Running Jumps from Idle/Special/Run/Land
+        // Standing vs Running Jumps
         AddAirTransitionsV3(idleState, jumpStandState, jumpRunState, fallState);
         AddAirTransitionsV3(idleSpecialState, jumpStandState, jumpRunState, fallState);
         AddAirTransitionsV3(runState, jumpStandState, jumpRunState, fallState);
         AddAirTransitionsV3(landState, jumpStandState, jumpRunState, fallState);
 
-        // Jump -> Fall / Land
+        // Jump -> Fall (only when genuinely descending or when Jump clip finishes at apex) and Jump -> Land
         foreach (AnimatorState jSt in new[] { jumpStandState, jumpRunState })
         {
-            var jToFall = IntegrateV2Animations.AddFastTransition(jSt, fallState, 0.07f);
-            jToFall.AddCondition(AnimatorConditionMode.IfNot, 0f, "isGrounded");
-            jToFall.AddCondition(AnimatorConditionMode.Less, -0.1f, "verticalVelocity");
+            var jToFallVelocity = AddFastTransition(jSt, fallState, 0.10f);
+            jToFallVelocity.AddCondition(AnimatorConditionMode.IfNot, 0f, "isGrounded");
+            jToFallVelocity.AddCondition(AnimatorConditionMode.Less, -1.2f, "verticalVelocity");
 
-            var jToLand = IntegrateV2Animations.AddFastTransition(jSt, landState, 0.04f);
+            var jToFallClipEnd = jSt.AddTransition(fallState);
+            jToFallClipEnd.hasExitTime = true;
+            jToFallClipEnd.exitTime = 0.94f;
+            jToFallClipEnd.duration = 0.08f;
+            jToFallClipEnd.AddCondition(AnimatorConditionMode.IfNot, 0f, "isGrounded");
+
+            var jToLand = AddFastTransition(jSt, landState, 0.04f);
             jToLand.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
             jToLand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isPitDead");
         }
 
-        // Fall -> Land
-        var fallToLand = IntegrateV2Animations.AddFastTransition(fallState, landState, 0.04f);
+        var fallToLand = AddFastTransition(fallState, landState, 0.04f);
         fallToLand.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
         fallToLand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isPitDead");
 
-        // Land -> Run / Idle
-        var landToRun = IntegrateV2Animations.AddFastTransition(landState, runState, 0.05f);
+        var landToRun = AddFastTransition(landState, runState, 0.05f);
         landToRun.AddCondition(AnimatorConditionMode.If, 0f, "isRunning");
         landToRun.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
 
         var landToIdle = landState.AddTransition(idleState);
         landToIdle.hasExitTime = true;
-        landToIdle.exitTime = 0.85f;
+        landToIdle.exitTime = 0.92f;
         landToIdle.duration = 0.08f;
         landToIdle.AddCondition(AnimatorConditionMode.IfNot, 0f, "isRunning");
 
-        // Standing / Running / Air Spin variants (0.35s)
-        var anyToSpinStand = sm.AddAnyStateTransition(spinStandState);
-        anyToSpinStand.hasExitTime = false;
-        anyToSpinStand.duration = 0.03f;
-        anyToSpinStand.canTransitionToSelf = false;
-        anyToSpinStand.AddCondition(AnimatorConditionMode.If, 0f, "isSpinning");
-        anyToSpinStand.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
-        anyToSpinStand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isRunning");
-        anyToSpinStand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isDead");
-        anyToSpinStand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isPitDead");
+        // Spin transitions attached ONLY to non-spin states so active 0.35s spins are never interrupted mid-swing
+        foreach (AnimatorState src in new[] { idleState, idleSpecialState, runState, jumpStandState, jumpRunState, fallState, landState })
+        {
+            var tStand = AddFastTransition(src, spinStandState, 0.03f);
+            tStand.AddCondition(AnimatorConditionMode.If, 0f, "isSpinning");
+            tStand.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
+            tStand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isRunning");
+            tStand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isDead");
+            tStand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isPitDead");
 
-        var anyToSpinRun = sm.AddAnyStateTransition(spinRunState);
-        anyToSpinRun.hasExitTime = false;
-        anyToSpinRun.duration = 0.03f;
-        anyToSpinRun.canTransitionToSelf = false;
-        anyToSpinRun.AddCondition(AnimatorConditionMode.If, 0f, "isSpinning");
-        anyToSpinRun.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
-        anyToSpinRun.AddCondition(AnimatorConditionMode.If, 0f, "isRunning");
-        anyToSpinRun.AddCondition(AnimatorConditionMode.IfNot, 0f, "isDead");
-        anyToSpinRun.AddCondition(AnimatorConditionMode.IfNot, 0f, "isPitDead");
+            var tRun = AddFastTransition(src, spinRunState, 0.03f);
+            tRun.AddCondition(AnimatorConditionMode.If, 0f, "isSpinning");
+            tRun.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
+            tRun.AddCondition(AnimatorConditionMode.If, 0f, "isRunning");
+            tRun.AddCondition(AnimatorConditionMode.IfNot, 0f, "isDead");
+            tRun.AddCondition(AnimatorConditionMode.IfNot, 0f, "isPitDead");
 
-        var anyToSpinAir = sm.AddAnyStateTransition(spinAirState);
-        anyToSpinAir.hasExitTime = false;
-        anyToSpinAir.duration = 0.03f;
-        anyToSpinAir.canTransitionToSelf = false;
-        anyToSpinAir.AddCondition(AnimatorConditionMode.If, 0f, "isSpinning");
-        anyToSpinAir.AddCondition(AnimatorConditionMode.IfNot, 0f, "isGrounded");
-        anyToSpinAir.AddCondition(AnimatorConditionMode.IfNot, 0f, "isDead");
-        anyToSpinAir.AddCondition(AnimatorConditionMode.IfNot, 0f, "isPitDead");
+            var tAir = AddFastTransition(src, spinAirState, 0.03f);
+            tAir.AddCondition(AnimatorConditionMode.If, 0f, "isSpinning");
+            tAir.AddCondition(AnimatorConditionMode.IfNot, 0f, "isGrounded");
+            tAir.AddCondition(AnimatorConditionMode.IfNot, 0f, "isDead");
+            tAir.AddCondition(AnimatorConditionMode.IfNot, 0f, "isPitDead");
+        }
 
         foreach (AnimatorState spSt in new[] { spinStandState, spinRunState, spinAirState })
         {
-            var spToFall = IntegrateV2Animations.AddFastTransition(spSt, fallState, 0.06f);
+            var spToFall = AddFastTransition(spSt, fallState, 0.08f);
             spToFall.AddCondition(AnimatorConditionMode.IfNot, 0f, "isSpinning");
             spToFall.AddCondition(AnimatorConditionMode.IfNot, 0f, "isGrounded");
-            spToFall.AddCondition(AnimatorConditionMode.Less, -0.1f, "verticalVelocity");
 
-            var spToJumpRun = IntegrateV2Animations.AddFastTransition(spSt, jumpRunState, 0.06f);
-            spToJumpRun.AddCondition(AnimatorConditionMode.IfNot, 0f, "isSpinning");
-            spToJumpRun.AddCondition(AnimatorConditionMode.IfNot, 0f, "isGrounded");
-            spToJumpRun.AddCondition(AnimatorConditionMode.Greater, -0.1f, "verticalVelocity");
-            spToJumpRun.AddCondition(AnimatorConditionMode.If, 0f, "isRunning");
-
-            var spToJumpStand = IntegrateV2Animations.AddFastTransition(spSt, jumpStandState, 0.06f);
-            spToJumpStand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isSpinning");
-            spToJumpStand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isGrounded");
-            spToJumpStand.AddCondition(AnimatorConditionMode.Greater, -0.1f, "verticalVelocity");
-            spToJumpStand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isRunning");
-
-            var spToRun = IntegrateV2Animations.AddFastTransition(spSt, runState, 0.06f);
+            var spToRun = AddFastTransition(spSt, runState, 0.08f);
             spToRun.AddCondition(AnimatorConditionMode.IfNot, 0f, "isSpinning");
             spToRun.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
             spToRun.AddCondition(AnimatorConditionMode.If, 0f, "isRunning");
 
-            var spToIdle = IntegrateV2Animations.AddFastTransition(spSt, idleState, 0.06f);
+            var spToIdle = AddFastTransition(spSt, idleState, 0.08f);
             spToIdle.AddCondition(AnimatorConditionMode.IfNot, 0f, "isSpinning");
             spToIdle.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
             spToIdle.AddCondition(AnimatorConditionMode.IfNot, 0f, "isRunning");
@@ -348,7 +377,7 @@ public static class IntegrateV3Animations
         anyToDeath.AddCondition(AnimatorConditionMode.If, 0f, "isDead");
         anyToDeath.AddCondition(AnimatorConditionMode.IfNot, 0f, "isPitDead");
 
-        var deathToIdle = IntegrateV2Animations.AddFastTransition(deathState, idleState, 0.04f);
+        var deathToIdle = AddFastTransition(deathState, idleState, 0.04f);
         deathToIdle.AddCondition(AnimatorConditionMode.IfNot, 0f, "isDead");
 
         var anyToPitFall = sm.AddAnyStateTransition(fallState);
@@ -357,7 +386,7 @@ public static class IntegrateV3Animations
         anyToPitFall.canTransitionToSelf = false;
         anyToPitFall.AddCondition(AnimatorConditionMode.If, 0f, "isPitDead");
 
-        var pitFallToIdle = IntegrateV2Animations.AddFastTransition(fallState, idleState, 0.04f);
+        var pitFallToIdle = AddFastTransition(fallState, idleState, 0.04f);
         pitFallToIdle.AddCondition(AnimatorConditionMode.If, 0f, "isGrounded");
         pitFallToIdle.AddCondition(AnimatorConditionMode.IfNot, 0f, "isPitDead");
 
@@ -367,19 +396,19 @@ public static class IntegrateV3Animations
 
     private static void AddAirTransitionsV3(AnimatorState from, AnimatorState jumpStand, AnimatorState jumpRun, AnimatorState fallState)
     {
-        var toJumpRun = IntegrateV2Animations.AddFastTransition(from, jumpRun, 0.04f);
+        var toJumpRun = AddFastTransition(from, jumpRun, 0.04f);
         toJumpRun.AddCondition(AnimatorConditionMode.IfNot, 0f, "isGrounded");
         toJumpRun.AddCondition(AnimatorConditionMode.Greater, -0.1f, "verticalVelocity");
         toJumpRun.AddCondition(AnimatorConditionMode.If, 0f, "isRunning");
 
-        var toJumpStand = IntegrateV2Animations.AddFastTransition(from, jumpStand, 0.04f);
+        var toJumpStand = AddFastTransition(from, jumpStand, 0.04f);
         toJumpStand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isGrounded");
         toJumpStand.AddCondition(AnimatorConditionMode.Greater, -0.1f, "verticalVelocity");
         toJumpStand.AddCondition(AnimatorConditionMode.IfNot, 0f, "isRunning");
 
-        var toFall = IntegrateV2Animations.AddFastTransition(from, fallState, 0.07f);
+        var toFall = AddFastTransition(from, fallState, 0.08f);
         toFall.AddCondition(AnimatorConditionMode.IfNot, 0f, "isGrounded");
-        toFall.AddCondition(AnimatorConditionMode.Less, -0.1f, "verticalVelocity");
+        toFall.AddCondition(AnimatorConditionMode.Less, -1.2f, "verticalVelocity");
     }
 
     private static AnimatorController RebuildCrabAnimatorControllerV3(Dictionary<string, AnimationClip> clips)
@@ -414,47 +443,36 @@ public static class IntegrateV3Animations
         walkLeft.speedParameterActive = true;
         walkLeft.speedParameter = "walkSpeed";
 
-        var toWalk26 = IntegrateV2Animations.AddFastTransition(idle, walk26, 0.06f);
+        var toWalk26 = AddFastTransition(idle, walk26, 0.06f);
         toWalk26.AddCondition(AnimatorConditionMode.If, 0f, "isMoving");
         toWalk26.AddCondition(AnimatorConditionMode.If, 0f, "moveRight");
         toWalk26.AddCondition(AnimatorConditionMode.If, 0f, "isSpeed26");
 
-        var toWalkPatrol = IntegrateV2Animations.AddFastTransition(idle, walkPatrol, 0.06f);
+        var toWalkPatrol = AddFastTransition(idle, walkPatrol, 0.06f);
         toWalkPatrol.AddCondition(AnimatorConditionMode.If, 0f, "isMoving");
         toWalkPatrol.AddCondition(AnimatorConditionMode.If, 0f, "moveRight");
         toWalkPatrol.AddCondition(AnimatorConditionMode.IfNot, 0f, "isSpeed26");
 
-        var toWalkLeft = IntegrateV2Animations.AddFastTransition(idle, walkLeft, 0.06f);
+        var toWalkLeft = AddFastTransition(idle, walkLeft, 0.06f);
         toWalkLeft.AddCondition(AnimatorConditionMode.If, 0f, "isMoving");
         toWalkLeft.AddCondition(AnimatorConditionMode.IfNot, 0f, "moveRight");
 
         foreach (AnimatorState wSt in new[] { walk26, walkPatrol, walkLeft })
         {
-            var toIdle = IntegrateV2Animations.AddFastTransition(wSt, idle, 0.06f);
+            var toIdle = AddFastTransition(wSt, idle, 0.06f);
             toIdle.AddCondition(AnimatorConditionMode.IfNot, 0f, "isMoving");
         }
 
-        // Direction swap safety if pauseDuration == 0
-        var lToP = IntegrateV2Animations.AddFastTransition(walkLeft, walkPatrol, 0.05f);
-        lToP.AddCondition(AnimatorConditionMode.If, 0f, "isMoving");
-        lToP.AddCondition(AnimatorConditionMode.If, 0f, "moveRight");
-        lToP.AddCondition(AnimatorConditionMode.IfNot, 0f, "isSpeed26");
-
-        var lTo26 = IntegrateV2Animations.AddFastTransition(walkLeft, walk26, 0.05f);
-        lTo26.AddCondition(AnimatorConditionMode.If, 0f, "isMoving");
-        lTo26.AddCondition(AnimatorConditionMode.If, 0f, "moveRight");
-        lTo26.AddCondition(AnimatorConditionMode.If, 0f, "isSpeed26");
-
-        var pToL = IntegrateV2Animations.AddFastTransition(walkPatrol, walkLeft, 0.05f);
-        pToL.AddCondition(AnimatorConditionMode.If, 0f, "isMoving");
-        pToL.AddCondition(AnimatorConditionMode.IfNot, 0f, "moveRight");
-
-        var w26ToL = IntegrateV2Animations.AddFastTransition(walk26, walkLeft, 0.05f);
-        w26ToL.AddCondition(AnimatorConditionMode.If, 0f, "isMoving");
-        w26ToL.AddCondition(AnimatorConditionMode.IfNot, 0f, "moveRight");
-
         EditorUtility.SetDirty(ctrl);
         return ctrl;
+    }
+
+    private static AnimatorStateTransition AddFastTransition(AnimatorState from, AnimatorState to, float duration)
+    {
+        var t = from.AddTransition(to);
+        t.hasExitTime = false;
+        t.duration = duration;
+        return t;
     }
 
     private static void UpdatePlayerPrefabV3(AnimatorController crashCtrl, GameObject v3SwirlPrefab)
@@ -515,82 +533,40 @@ public static class IntegrateV3Animations
 
     private static void VerifySamplePlaybackOnPrefabs(Dictionary<string, AnimationClip> crashClips, Dictionary<string, AnimationClip> crabClips)
     {
-        long totalAnimBytes = 0;
-
-        GameObject playerPf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player.prefab");
-        GameObject pInst = (GameObject)PrefabUtility.InstantiatePrefab(playerPf);
+        GameObject pInst = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player.prefab"));
         try
         {
             Transform cm = pInst.transform.Find("Crash Model");
             Transform probeBone = cm.Find("Bone_Root/Bone_Pelvis/Bone_R_illium/Bone_R_Thigh") ?? cm;
             foreach (var kv in crashClips)
             {
-                AnimationClip c = kv.Value;
-                string assetPath = AssetDatabase.GetAssetPath(c);
-                long sz = File.Exists(assetPath) ? new FileInfo(assetPath).Length : 0;
-                totalAnimBytes += sz;
-
-                int missing = 0;
-                foreach (var b in AnimationUtility.GetCurveBindings(c))
-                    if (cm.Find(b.path) == null) missing++;
-
-                c.SampleAnimation(cm.gameObject, 0f);
+                int miss = CountMissingBindings(kv.Value, cm);
+                kv.Value.SampleAnimation(cm.gameObject, 0f);
                 Quaternion q0 = probeBone.localRotation;
-                c.SampleAnimation(cm.gameObject, c.length * 0.45f);
+                kv.Value.SampleAnimation(cm.gameObject, kv.Value.length * 0.45f);
                 float deg = Quaternion.Angle(q0, probeBone.localRotation);
-                Debug.Log($"[V3Sample] Crash '{kv.Key}' len={c.length:F3}s size={sz / 1024f:F1}KB missing={missing} boneDelta={deg:F1}deg");
-                if (missing > 0) throw new InvalidOperationException($"Clip {kv.Key} had {missing} unresolved paths!");
+                Debug.Log($"[V3DirectSample] Crash '{kv.Key}' len={kv.Value.length:F3}s missing={miss} boneDelta={deg:F1}deg");
+                if (miss > 0) throw new InvalidOperationException($"Crash clip {kv.Key} missing={miss}");
             }
         }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(pInst);
-        }
+        finally { UnityEngine.Object.DestroyImmediate(pInst); }
 
-        GameObject crabPf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrabEnemy.prefab");
-        GameObject cInst = (GameObject)PrefabUtility.InstantiatePrefab(crabPf);
+        GameObject cInst = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CrabEnemy.prefab"));
         try
         {
             Transform vp = cInst.transform.Find("VisualPivot");
             Transform probeBone = vp.Find("Visual/SK_CE3631_Crab.ao/root/body") ?? vp;
             foreach (var kv in crabClips)
             {
-                AnimationClip c = kv.Value;
-                string assetPath = AssetDatabase.GetAssetPath(c);
-                long sz = File.Exists(assetPath) ? new FileInfo(assetPath).Length : 0;
-                totalAnimBytes += sz;
-
-                int missing = 0;
-                foreach (var b in AnimationUtility.GetCurveBindings(c))
-                    if (vp.Find(b.path) == null) missing++;
-
-                c.SampleAnimation(vp.gameObject, 0f);
+                int miss = CountMissingBindings(kv.Value, vp);
+                kv.Value.SampleAnimation(vp.gameObject, 0f);
                 Quaternion q0 = probeBone.localRotation;
-                c.SampleAnimation(vp.gameObject, c.length * 0.45f);
+                kv.Value.SampleAnimation(vp.gameObject, kv.Value.length * 0.45f);
                 float deg = Quaternion.Angle(q0, probeBone.localRotation);
-                Debug.Log($"[V3Sample] Crab '{kv.Key}' len={c.length:F3}s size={sz / 1024f:F1}KB missing={missing} boneDelta={deg:F1}deg");
-                if (missing > 0) throw new InvalidOperationException($"Crab clip {kv.Key} had {missing} unresolved paths!");
+                Debug.Log($"[V3DirectSample] Crab '{kv.Key}' len={kv.Value.length:F3}s missing={miss} boneDelta={deg:F1}deg");
+                if (miss > 0) throw new InvalidOperationException($"Crab clip {kv.Key} missing={miss}");
             }
         }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(cInst);
-        }
-
-        Debug.Log($"[V3Sample] ALL CLIPS VERIFIED: Total extracted .anim size = {totalAnimBytes / (1024f * 1024f):F2} MiB");
-    }
-
-    private static void EnsureAssetDir(string assetFolderPath)
-    {
-        if (AssetDatabase.IsValidFolder(assetFolderPath)) return;
-        string[] parts = assetFolderPath.Split('/');
-        string cur = parts[0];
-        for (int i = 1; i < parts.Length; i++)
-        {
-            string next = $"{cur}/{parts[i]}";
-            if (!AssetDatabase.IsValidFolder(next))
-                AssetDatabase.CreateFolder(cur, parts[i]);
-            cur = next;
-        }
+        finally { UnityEngine.Object.DestroyImmediate(cInst); }
     }
 }

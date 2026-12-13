@@ -205,7 +205,7 @@ public sealed class GameplayVerifierDriver : MonoBehaviour
     private float s2MaxSpeed, s2MinParam = 99f, s2MaxParam, s2MinToeY = 99f, s2MaxToeY = -99f, s2GroundBaseY;
 
     // Scenario 3 metrics
-    private bool s3SawJump, s3SawFall, s3SawLand, s3TriedAirJump, s3MoveInLand;
+    private bool s3SawJump, s3SawJumpStand, s3SawJumpRun, s3SawFall, s3SawLand, s3TriedAirJump, s3MoveInLand;
     private float s3ShortPeakY = -99f, s3FullPeakY = -99f, s3AirBeforeY, s3AirAfterY;
 
     // Scenario 4 metrics
@@ -528,7 +528,8 @@ public sealed class GameplayVerifierDriver : MonoBehaviour
     private void Step_03_JumpFallLand()
     {
         var st = playerAnim.GetCurrentAnimatorStateInfo(0);
-        if (st.IsName("Jumping") || st.IsName("JumpRun")) s3SawJump = true;
+        if (st.IsName("Jumping")) { s3SawJump = true; s3SawJumpStand = true; }
+        if (st.IsName("JumpRun")) { s3SawJump = true; s3SawJumpRun = true; }
         if (st.IsName("Falling")) s3SawFall = true;
         if (st.IsName("Landing"))
         {
@@ -539,11 +540,31 @@ public sealed class GameplayVerifierDriver : MonoBehaviour
 
         if (stepIndex == 0)
         {
-            // Wait until firmly grounded on ArcticStart before short jump forward along canyon trail
+            // Test standing jump first (Jumping) once grounded and stationary
             player.SetEditorInputOverride(true, 0f, 0f);
-            if (player.IsCurrentlyGrounded && subTime >= 0.10f)
+            if (player.IsCurrentlyGrounded && new Vector2(playerRb.linearVelocity.x, playerRb.linearVelocity.z).magnitude < 0.15f && subTime >= 0.10f)
             {
-                player.SetEditorInputOverride(true, 0.50f, 0.86f, jumpDown: true, jumpHeld: true);
+                player.SetEditorInputOverride(true, 0f, 0f, jumpDown: true, jumpHeld: false);
+                stepIndex = 10;
+                subTime = 0f;
+            }
+        }
+        else if (stepIndex == 10)
+        {
+            player.SetEditorInputOverride(true, 0f, 0f, jumpDown: false, jumpHeld: false);
+            if (subTime >= 0.65f && player.IsCurrentlyGrounded)
+            {
+                // Accelerate forward cleanly into Running state before triggering JumpRun
+                player.SetEditorInputOverride(true, 0.50f, 0.86f, jumpDown: false, jumpHeld: false);
+                stepIndex = 11;
+                subTime = 0f;
+            }
+        }
+        else if (stepIndex == 11)
+        {
+            player.SetEditorInputOverride(true, 0.50f, 0.86f, jumpDown: subTime >= 0.15f, jumpHeld: true);
+            if (subTime >= 0.15f)
+            {
                 stepIndex = 1;
                 subTime = 0f;
             }
@@ -588,8 +609,8 @@ public sealed class GameplayVerifierDriver : MonoBehaviour
             if (subTime >= 1.35f)
             {
                 bool noAirDoubleJump = s3AirAfterY <= s3AirBeforeY + 0.1f;
-                bool ok = s3SawJump && s3SawFall && s3SawLand && s3FullPeakY > s3ShortPeakY + 0.25f && noAirDoubleJump && s3MoveInLand;
-                RecordCheck($"SCENARIO 3 Jump/Fall/Land: jump={s3SawJump} fall={s3SawFall} land={s3SawLand} shortPeak={s3ShortPeakY:F2}m fullPeak={s3FullPeakY:F2}m airJump=({s3AirBeforeY:F2}->{s3AirAfterY:F2}) moveInLand={s3MoveInLand}", ok);
+                bool ok = s3SawJumpStand && s3SawJumpRun && s3SawFall && s3SawLand && s3FullPeakY > s3ShortPeakY + 0.25f && noAirDoubleJump && s3MoveInLand;
+                RecordCheck($"SCENARIO 3 Jump/Fall/Land: standJump={s3SawJumpStand} runJump={s3SawJumpRun} fall={s3SawFall} land={s3SawLand} shortPeak={s3ShortPeakY:F2}m fullPeak={s3FullPeakY:F2}m airJump=({s3AirBeforeY:F2}->{s3AirAfterY:F2}) moveInLand={s3MoveInLand}", ok);
                 AdvancePhase();
             }
         }

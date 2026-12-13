@@ -296,13 +296,13 @@ MonoBehaviour:
   spinDuration: 0.35
   spinCooldown: 0.3
   spinRadius: 1.35
-  spinSwirlVfx: {fileID: 7595262762068681412}
+  spinSwirlVfx: {fileID: 7822646538567491277}
   swirlSpinSpeed: 1080
   dropShadow: {fileID: 5910996219898758746}
   akuAkuVisual: {fileID: 5340553095113801254}
   jumpAudio: {fileID: 0}
   spinAudio: {fileID: 0}
---- !u!1001 &3778467064274301322
+--- !u!1001 &3568992133502143875
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -359,15 +359,15 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
---- !u!4 &2125140278841453810 stripped
+--- !u!4 &1771699692432920827 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
-  m_PrefabInstance: {fileID: 3778467064274301322}
+  m_PrefabInstance: {fileID: 3568992133502143875}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &7595262762068681412 stripped
+--- !u!1 &7822646538567491277 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6703613521513288526, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
-  m_PrefabInstance: {fileID: 3778467064274301322}
+  m_PrefabInstance: {fileID: 3568992133502143875}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5591163703646198221
 PrefabInstance:
@@ -516,7 +516,7 @@ PrefabInstance:
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 595abe52ff29fcb43992b5dc55bdcf71, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2125140278841453810}
+      addedObject: {fileID: 1771699692432920827}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 595abe52ff29fcb43992b5dc55bdcf71, type: 3}
       insertIndex: -1

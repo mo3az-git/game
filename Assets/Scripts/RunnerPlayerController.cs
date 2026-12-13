@@ -565,7 +565,7 @@ public sealed class RunnerPlayerController : MonoBehaviour
         if (animator == null) return;
         Vector3 horizVel = body != null ? new Vector3(body.linearVelocity.x, 0f, body.linearVelocity.z) : Vector3.zero;
         float horizSpeed = horizVel.magnitude;
-        animator.SetBool("isRunning", grounded && horizSpeed > 0.1f && !isDead);
+        animator.SetBool("isRunning", horizSpeed > 0.20f && !isDead);
         animator.SetBool("isGrounded", grounded);
         animator.SetFloat("verticalVelocity", body != null ? body.linearVelocity.y : 0f);
         animator.SetBool("isSpinning", IsSpinning && !isDead);
