@@ -1506,4 +1506,26 @@ public static class BuildEnvironmentsV3
         CreateText(go.transform, "Text", label, font, 22, Color.white, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, TextAnchor.MiddleCenter);
         return btn;
     }
+
+    [MenuItem("Crash Runner/Arctic Antics/4. Build Standalone Windows Player")]
+    public static void BuildStandaloneWindows()
+    {
+        EnsureBuildSettings();
+        string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", "ArcticAntics"));
+        Directory.CreateDirectory(outDir);
+        string exePath = Path.Combine(outDir, "ArcticAntics.exe");
+
+        var opts = new BuildPlayerOptions
+        {
+            scenes = new[] { "Assets/Scenes/MainMenu.unity", "Assets/Scenes/ArcticAntics.unity" },
+            locationPathName = exePath,
+            target = BuildTarget.StandaloneWindows64,
+            options = BuildOptions.None
+        };
+
+        var report = BuildPipeline.BuildPlayer(opts);
+        Debug.Log($"[BuildStandaloneWindows] Result={report.summary.result} Errors={report.summary.totalErrors} Warnings={report.summary.totalWarnings} SizeMB={report.summary.totalSize / (1024f * 1024f):F2} Path={exePath}");
+        if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            throw new System.Exception($"Windows build failed: {report.summary.result} (errors={report.summary.totalErrors})");
+    }
 }

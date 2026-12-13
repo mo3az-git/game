@@ -1,6 +1,6 @@
 # Crash Bandicoot: Arctic Antics (`RunnerProject_UnityUpgrade`)
 
-A single-level 3D Crash Bandicoot-style platformer built in **Unity 6 (`6000.6.9f1`)** on the original **Arctic Antics (`arctic.obj`)** environment, featuring custom **V2 Blender skeletal animations**, reusable gameplay prefabs, all **seven classic crate types**, and simple C# scripts structured after **Labs 1–6**.
+A single-level 3D Crash Bandicoot-style platformer built in **Unity 6 (`6000.6.9f1`)** on the original **Arctic Antics (`arctic.obj`)** environment, featuring **V3 / V3 Plus / `07_Integration_Verification` Blender skeletal animations**, **`V3Motion.SpinRibbon` attack trails**, reusable gameplay prefabs, all **seven classic crate types**, and clean C# scripts structured after **Labs 1–6**.
 
 ---
 
@@ -8,7 +8,7 @@ A single-level 3D Crash Bandicoot-style platformer built in **Unity 6 (`6000.6.9
 
 - **Playable Scene Flow:** `MainMenu.unity` → `ArcticAntics.unity`
 - **Engine:** Unity `6000.6.9f1` (Standard Built-in Render Pipeline, `Standard` shader, `Rigidbody` physics with **Apply Root Motion = false**)
-- **Movement & Feel:** Speed `8.0 m/s`, variable jump height (`jumpForce = 9.5`, short tap vs. held jump), coyote time, no mid-air double jump, single-source V2 spin attack (`0.35 s`) with tornado swirl VFX, crab stomp/spin combat, all 7 crate mechanics, checkpoint respawning, and Clear Gem award (`All Counted Crates Broken` + `0 Deaths`).
+- **Movement & Feel:** Speed `8.0 m/s`, variable jump height (`jumpForce = 9.5`, short tap vs. held jump), coyote time, no mid-air double jump (`DoubleJump` clips kept optional in `Assets/Animations/Optional/`), standing vs. running Jump (`Crash_Jump_Stand` / `Crash_Jump_Run`), single-source V3 spin attack (`0.35 s`) with standing/running/air variants (`Crash_Spin` / `Crash_Spin_Run` / `Crash_Spin_Air`) + `V3Motion.SpinRibbon` VFX, direction- and speed-matched Crab patrol (`Crab_Walk_26`, `Crab_Walk_Patrol`, `Crab_Walk_Left`, `Crab_Idle`), `Crash_Death_Quick` (`0.883 s` inside `1.0 s` respawn), all 7 crate mechanics, checkpoint respawning, `100 Wumpa = +1 Life`, and Clear Gem award (`19/19` counted crates + `0 Deaths`).
 
 ---
 
@@ -27,43 +27,43 @@ Built directly on the original Dolphin-rip `arctic.obj` mesh (`Assets/Art/Arctic
 
 - Preserves original snow canyon, wooden log chutes, cobblestone gorge, fortress gate archway, frozen waterfall overlook, and background watchtower bridge.
 - Normalizes Dolphin-rip inverted triangle winding (`+Y` vs `-Y` normals) into oriented visual submeshes and a continuous `+Y` walkable `MeshCollider` (`Assets/Art/ArcticAntics/ArcticWalkableCollider.asset`), plus `Cutout` foliage (`3fd4a39d.png`, `4aa31b5c.png`) and `Fade` alpha ice (`f83a0a5b.png`). See [`docs/ARCTIC_ANTICS_MAP_AUDIT.md`](docs/ARCTIC_ANTICS_MAP_AUDIT.md).
-- Gameplay elements placed along the true `arctic.obj` canyon (`Z = 0..95 m`): player spawn, Wumpa Fruit lines/arcs, all 7 crate types (`10` counted crates + `2` non-gem Nitro crates), 3 patrolling crabs, checkpoint at the fortress approach (`Z = 56 m`), canyon drop-off pit trigger, collectible gem relics, and finish `GOAL` crystal (`Z = 94.5 m`).
+- Gameplay elements placed along the true `arctic.obj` canyon (`Z = 0..95 m`): player spawn, `51` loose Wumpa Fruits + `12` Wumpa Crates (`111` total Wumpa achievable so `+1 Life` at `100 Wumpa` is legitimately earnable in one run), all 7 crate types (`19` gem-counted crates + `2` non-gem Nitro crates = `21` total crates), 3 patrolling crabs, checkpoint at the fortress approach (`Z = 56 m`), unobstructed fortress doorway (`doorCenterX = 5.43`), canyon drop-off pit trigger, collectible gem relics, and depth-tested finish `GOAL` crystal (`Z = 94.5 m`).
 
 ---
 
 ## Controls
 
-- **`W/A/S/D` or Arrow Keys:** Move forward / strafe / backward
+- **`W/A/S/D` or Arrow Keys:** Move forward / strafe / backward (`Input.GetAxisRaw`)
 - **`Space`:** Jump (hold for full jump height; release early for short hop; coyote time supported; single jump only)
-- **`X` or `Left Ctrl` / `Fire1`:** Spin Attack (`0.35 s`, breaks crates & defeats crabs)
+- **`X`, `E`, `J`, or `Left Ctrl` / `Fire1`:** Spin Attack (`0.35 s`, breaks crates & defeats crabs)
 - **`P` or `Esc`:** Pause / Resume menu
 
 ---
 
-## Scripts & Lab 1–6 Mapping (`Assets/Scripts/`)
+## Scripts & Lab 1–6 Mapping (`Assets/Scripts/` & `Assets/V3Motion/`)
 
 | Script | Responsibility | Lab Concept |
 |---|---|---|
-| `RunnerPlayerController.cs` | Rigidbody locomotion (`speed=8`), variable jump, coyote time, Animator speed sync, Spin attack & VFX, death states | Labs 3 & 6 |
-| `RunnerCrabPatrol.cs` | Sideways crab patrol (`speed=2.6`), endpoint pause, `Crab_Walk`/`Crab_Idle` switching, stomp & spin defeat | Lab 4 & 6 |
+| `RunnerPlayerController.cs` | Rigidbody locomotion (`speed=8`), `SphereCast` uphill grounding & wall-wedge projection, variable jump, coyote time, Animator speed sync, Spin attack (`0.35 s`), `MaterialPropertyBlock` protection flash, death states | Labs 3 & 6 |
+| `RunnerCrabPatrol.cs` | Ground-snapped sideways crab patrol (`speed=2.6`/`2.8`), endpoint pause, directional `Crab_Walk_26`/`Crab_Walk_Patrol`/`Crab_Walk_Left`/`Crab_Idle` state parameters, stomp & spin defeat | Lab 4 & 6 |
 | `CrashCrate.cs` | Single reusable script for all 7 crates (`Basic`, `Wumpa`, `Life`, `AkuAku`, `Checkpoint`, `TNT`, `Nitro`), Rigidbody debris, VFX | Lab 4 |
 | `RunnerCoin.cs` | Rotating/bobbing Wumpa Fruit pickup & `+1` life at 100 Wumpa | Lab 4 |
 | `RunnerHazard.cs` | Valley pit & hazard trigger (`Pit` falls dynamically without freezing in mid-air) | Lab 4 |
 | `RunnerGame.cs` | Singleton game state (`Playing`/`Paused`/`GameOver`/`LevelComplete`), HUD, lives, masks, Gem evaluation, `PlayerPrefs` save, SFX/BGM | Lab 5 |
-| `RunnerCameraFollow.cs` | Smooth 3rd-person chase camera framing the canyon trail | Lab 3 |
+| `RunnerCameraFollow.cs` | Smooth 3rd-person canyon chase camera with `SphereCast` occlusion pullback | Lab 3 |
 | `MainMenuController.cs` | 3D Logo title screen, Main Menu (`New Game`/`Load Game`), single-level Arctic Antics launch & Clear Gem summary | Lab 5 |
 | `PromptTrigger.cs` / `RunnerBootstrap.cs` | In-world tutorial prompts & scene bootstrap safety | Labs 4–5 |
+| `Assets/V3Motion/SpinRibbon.cs` | Shader-driven V3 Spin VFX ribbon selector synced to `Crash_Spin`, `Crash_Spin_Run`, and `Crash_Spin_Air` | Lab 6 / VFX |
 
-Editor automation scripts live strictly in `Assets/Editor/` (`BuildEnvironmentsV3.cs`, `IntegrateV2Animations.cs`, `PlayModeGameplayVerifier.cs`, `EndToEndWalkthroughVerifier.cs`, `BuildCrashProject.cs`).
+Editor automation scripts live strictly in `Assets/Editor/` (`BuildEnvironmentsV3.cs`, `IntegrateV3Animations.cs`, `IntegrateV2Animations.cs`, `Phase1PostFixVerifier.cs`, `PlayModeGameplayVerifier.cs`, `EndToEndWalkthroughVerifier.cs`, `GameplayReviewRecorder.cs`, `BuildCrashProject.cs`).
 
 ---
 
 ## Animation Optimization (`Assets/Animations/`)
 
-V2 Blender animations were remapped from `Armature` (`scale = 2.54`) to the original `CrashSkylanders.FBX` (`Bone_Root`) and `Crab.fbx` (`Visual/root`) skeletons and compressed with static-channel pruning + error-bounded Ramer–Douglas–Peucker decimation:
+V3 / V3 Plus / `07_Integration_Verification` Blender animations were remapped to `CrashSkylanders.FBX` (`Bone_Root`) and `Crab.fbx` (`Visual/root`) with `missing = 0` bindings and compressed via static-channel pruning + error-bounded Ramer–Douglas–Peucker decimation (`V2_Backup` preserved locally; V2 FBXs intact under `AnimationsV2/`):
 
-- **Before:** `~329.31 MiB` (dense 60 Hz baked YAML curves; `Crash_Idle_Special ~120 MiB`, `Crash_Idle ~90 MiB`)
-- **After:** **`16.27 MiB`** across all 10 clips (`95.1%` reduction) with zero bone binding loss. See [`docs/ANIMATION_OPTIMIZATION_REPORT.md`](docs/ANIMATION_OPTIMIZATION_REPORT.md).
+- **All 17 Extracted `.anim` Clips Total:** **`44.76 MiB`** (down from ~`330 MiB` unoptimized YAML curves, with `0` unresolved paths and active bone motion verified on every clip). See [`docs/FINAL_VERIFICATION.md`](docs/FINAL_VERIFICATION.md).
 
 ---
 
@@ -72,21 +72,22 @@ V2 Blender animations were remapped from `Armature` (`scale = 2.54`) to the orig
 ### Used
 - **Map:** `arctic.obj` + all 36 `arctic.mtl` PNG textures (`Assets/Art/ArcticAntics/`)
 - **Characters & Items:** `CrashSkylanders.FBX`, `Crab.fbx`, `WumpaFruitGameplay.FBX`, `AkuAku.dae`, `Logo.obj` + respective texture maps
-- **Animations & VFX:** All 10 V2 animation FBXs (`Crash_*_V2.fbx`, `Crab_*_V2.fbx`), `Crash_Spin_Swirl_V2.fbx`, `Crate_Debris_V2.fbx`
-- **Crates & Gems:** `standard.obj`, `qmark.obj`, `1up.obj`, `akuaku.obj`, `checkpoint.obj`, `tnt.obj` (+ `tnt_countdown_1.png`), `nitro.obj`, `protected_crate.obj`, `t0023_0.png`, `Clear Gem.obj`, `Blue Gem.obj`, `Green Gem.obj`, `Red Gem.obj`, `gems.png`
+- **Animations & VFX:** Approved V3 Suite clips (`Crash_Idle`, `Crash_Idle_Special`, `Crash_Run`, `Crash_Fall`, `Crash_Land`, `Crab_Idle`), V3 Plus (`Crash_Jump_Stand`, `Crash_Jump_Run`, `Crash_Spin`, `Crash_Spin_Run`, `Crash_Spin_Air`, `V3Motion.unitypackage` `SpinSwirlVFX`), `07_Integration_Verification` (`Crash_Death_Quick`, `Crab_Walk_26`, `Crab_Walk_Patrol`, `Crab_Walk_Left`), V2 baseline preserved (`AnimationsV2/`), `Crate_Debris_V2.fbx`
+- **Crates & Gems:** `standard.obj`, `qmark.obj`, `1up.obj`, `akuaku.obj`, `checkpoint.obj`, `tnt.obj` (+ `tnt_countdown_1..3.png`), `nitro.obj`, `protected_crate.obj`, `t0023_0.png`, `Clear Gem.obj`, `Blue Gem.obj`, `Green Gem.obj`, `Red Gem.obj`, `gems.png`
 
-### Unused / Superseded
+### Unused / Superseded / Optional
+- **Optional (Not Enabled in Gameplay):** `Crash_DoubleJump`, `Crash_DoubleJump_Run` (`Assets/Animations/Optional/`)
 - **Alternate Export Formats:** `CrashSkylanders.obj/.DAE`, `CrashSkylanders_TPose.fbx`, `Crab.dae/.obj`, `WumpaFruitCutscene.*`, `WumpaFruitGameplay.obj/.DAE`
 - **Unused Props / Variants:** `bounce_crate.obj`, `nitro_detonator.obj`, `Gray Gem.obj`, `Purple Gem.obj`, `Yellow Gem.obj`
-- **Superseded V1 Clips & Legacy Texture:** `animations/V1/*.fbx`, `Crate_Break.fbx`, `Crate_Break_V2.fbx`, legacy `JungleTempleStone.png`
+- **Superseded V1/V2 Clips & Legacy Texture:** `animations/V1/*.fbx`, `Crash_Death.fbx` (1.6 s replaced by `Crash_Death_Quick`), `Crate_Break.fbx`, `Crate_Break_V2.fbx`, legacy `JungleTempleStone.png`
 
 ### Incompatible (Native Unity)
 - `SM_GP_Wumpa.glb` & `MI_GP_Wumpa.json` (glTF/Unreal material format not imported by Unity built-in pipeline without external packages; replaced by `WumpaFruitGameplay.FBX`).
 
 ---
 
-## Verification Summary (Unity 6 `6000.6.9f1`)
+## Verification & Standalone Build Summary (Unity 6 `6000.6.9f1`)
 
-- **Play Mode Suite (`PlayModeGameplayVerifier.VerifyLogicOnly`):** **8 / 8 PASS (`Failures = 0`, `ExitCode = 0`)** covering Idle/IdleSpecial bone motion, 4-direction Run (`8.11 m/s`) & Animator speed sync, Short/Full Jump (`2.41 m` vs `4.17 m`), Spin Attack + VFX (`0.35 s`), all 7 crate types + debris cleanup (`10` gem-counted, Nitro excluded), Crab patrol/pause/stomp/spin, Enemy & Pit deaths + checkpoint respawn, and `PlayerPrefs` save/Gem logic.
-- **Full Walkthrough (`EndToEndWalkthroughVerifier.RunWithVideoRecording`):** **`Level1_PASS (time = 18.7 s, lives = 5, wumpa = 18, crates = 8/10, frames = 374, ExitCode = 0)`** on `ArcticAntics.unity` with natural input from start to `LEVEL COMPLETE!`.
-- **Scene Validation (`PlayModeGameplayVerifier.VerifyAllScenes`):** **`ExitCode = 0`** (`MainMenu` & `ArcticAntics`, `0` errors/warnings).
+- **Play Mode Suite (`PlayModeGameplayVerifier.VerifyLogicOnly` / `RunAndQuit`):** **8 / 8 PASS (`Failures = 0`, `ExitCode = 0`)** covering Idle/IdleSpecial, Run (`8.03–8.08 m/s`), Jump/Fall/Land, V3 Spin + `SpinRibbon` VFX (`0.33–0.35 s`), all 7 crate types + debris cleanup (`19` counted, Nitro excluded), V3 directional Crab patrol/pause/stomp/spin, `Crash_Death_Quick` + Pit death (`-25.29 m`) + Checkpoint respawn, and live `MainMenu -> NewGame -> ArcticAntics` flow.
+- **Genuine OS-Keyboard Full Clear (`Phase1PostFixVerifier` via Win32 `SendInput`):** **`RESULT = PASS` (`ExitCode = 0`)** — Title (`Return`) → `New Game` → `Arctic Antics` → **`19/19` crates broken**, **100-Wumpa Extra Life verified (`ExtraLifeFrom100Wumpa = True`, `Lives = 5`)**, **`0` deaths**, **Clear Gem saved (`GemSaved = 1`)**, verified via **`Load Game` (`[CLEAR GEM EARNED]`)**, `0/621` camera occlusion frames (`0/3729` unthrottled).
+- **Standalone Windows 64-bit Build (`BuildEnvironmentsV3.BuildStandaloneWindows`):** **Succeeded (`Errors = 0`, `201.45 MB`)** → `Builds/ArcticAntics/ArcticAntics.exe` (excluded from Git via `.gitignore`). See [`docs/FINAL_VERIFICATION.md`](docs/FINAL_VERIFICATION.md).
