@@ -14,7 +14,7 @@ public sealed class RunnerCameraFollow : MonoBehaviour
     [SerializeField] private float maxCanyonYaw = 26f;
     [SerializeField] private float yawFollowSpeed = 3.5f;
     [SerializeField] private LayerMask occlusionMask = 1 << 6;
-    [SerializeField] private float occlusionRadius = 0.32f;
+    [SerializeField] private float occlusionRadius = 0.45f;
     [SerializeField] private float minCameraDistance = 2.4f;
 
     private Rigidbody targetBody;
@@ -84,7 +84,7 @@ public sealed class RunnerCameraFollow : MonoBehaviour
         Vector3 extraLift = Vector3.zero;
         if (Physics.SphereCast(pivot, occlusionRadius, backDir, out RaycastHit hit, targetDist, occlusionMask, QueryTriggerInteraction.Ignore))
         {
-            resolvedDist = Mathf.Max(minCameraDistance, hit.distance - occlusionRadius * 0.5f);
+            resolvedDist = Mathf.Max(minCameraDistance, hit.distance - occlusionRadius * 0.7f);
             extraLift = Vector3.up * 0.35f;
         }
 

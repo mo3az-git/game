@@ -403,17 +403,33 @@ public static class BuildEnvironmentsV3
             if (mr.gameObject.name.ToLowerInvariant().Contains("gem"))
                 mr.sharedMaterial = clearGemMat;
         }
-        Transform finishLabel = finishRoot.transform.Find("FinishLabel");
-        if (finishLabel != null)
-        {
-            finishLabel.localPosition = new Vector3(0f, 1.85f, 0f);
-            TextMesh labelTm = finishLabel.GetComponent<TextMesh>();
-            if (labelTm != null)
-            {
-                labelTm.fontSize = 40;
-                labelTm.characterSize = 0.09f;
-            }
-        }
+        Transform oldFinishLabel = finishRoot.transform.Find("FinishLabel");
+        if (oldFinishLabel != null)
+            Object.DestroyImmediate(oldFinishLabel.gameObject);
+
+        GameObject flGo = new GameObject("FinishLabel", typeof(RectTransform), typeof(Canvas));
+        flGo.transform.SetParent(finishRoot.transform, false);
+        RectTransform crt = flGo.GetComponent<RectTransform>();
+        crt.localPosition = new Vector3(0f, 1.95f, 0f);
+        crt.localRotation = Quaternion.identity;
+        crt.localScale = Vector3.one * 0.012f;
+        crt.sizeDelta = new Vector2(260f, 70f);
+        flGo.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+
+        GameObject txtGo = new GameObject("GoalText", typeof(RectTransform), typeof(Text));
+        txtGo.transform.SetParent(flGo.transform, false);
+        Text txt = txtGo.GetComponent<Text>();
+        txt.text = "GOAL";
+        txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        txt.fontSize = 54;
+        txt.fontStyle = FontStyle.Bold;
+        txt.alignment = TextAnchor.MiddleCenter;
+        txt.color = new Color(0.35f, 0.96f, 1.0f);
+        RectTransform trt = txtGo.GetComponent<RectTransform>();
+        trt.anchorMin = Vector2.zero;
+        trt.anchorMax = Vector2.one;
+        trt.offsetMin = Vector2.zero;
+        trt.offsetMax = Vector2.zero;
         PrefabUtility.SaveAsPrefabAsset(finishRoot, finishPath);
         PrefabUtility.UnloadPrefabContents(finishRoot);
 
@@ -1190,8 +1206,10 @@ public static class BuildEnvironmentsV3
 
     private static void SetupLightingAndAtmosphere(Color sunColor, float sunIntensity)
     {
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.50f, 0.52f, 0.58f);
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.64f, 0.78f, 0.94f);
+        RenderSettings.ambientEquatorColor = new Color(0.52f, 0.62f, 0.72f);
+        RenderSettings.ambientGroundColor = new Color(0.34f, 0.38f, 0.46f);
 
         GameObject lightGo = new GameObject("Directional Light");
         Light sun = lightGo.AddComponent<Light>();
@@ -1199,6 +1217,8 @@ public static class BuildEnvironmentsV3
         sun.color = sunColor;
         sun.intensity = sunIntensity;
         sun.shadows = LightShadows.Soft;
+        sun.shadowStrength = 0.74f;
+        sun.shadowBias = 0.03f;
         lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
         RenderSettings.sun = sun;
         RenderSettings.fog = true;
@@ -1215,6 +1235,7 @@ public static class BuildEnvironmentsV3
         camGo.transform.rotation = Quaternion.Euler(17f, 0f, 0f);
         Camera cam = camGo.AddComponent<Camera>();
         cam.fieldOfView = fov;
+        cam.nearClipPlane = 0.28f;
         cam.farClipPlane = 400f;
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = skyColor;
