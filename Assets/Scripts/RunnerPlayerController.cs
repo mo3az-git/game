@@ -52,6 +52,7 @@ public sealed class RunnerPlayerController : MonoBehaviour
     private Vector3 steepWallNormal;
     private bool hasSteepWallContact;
     private MaterialPropertyBlock flashMpb;
+    private bool hasV3SpinRibbon;
 
 #if UNITY_EDITOR
     private bool editorInputOverride;
@@ -105,7 +106,10 @@ public sealed class RunnerPlayerController : MonoBehaviour
             }
         }
         if (spinSwirlVfx != null)
+        {
+            hasV3SpinRibbon = spinSwirlVfx.GetComponent("SpinRibbon") != null;
             spinSwirlVfx.SetActive(false);
+        }
 
         if (akuAkuVisual == null)
         {
@@ -207,7 +211,7 @@ public sealed class RunnerPlayerController : MonoBehaviour
 
             jumpHeld = Input.GetButton("Jump");
 
-            if ((Input.GetKeyDown(KeyCode.X) || Input.GetButtonDown("Fire1") || Input.GetButtonDown("Fire3"))
+            if ((Input.GetKeyDown(KeyCode.X) || Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.J) || Input.GetButtonDown("Fire1") || Input.GetButtonDown("Fire3"))
                 && spinTimer <= 0f && spinCooldownTimer <= 0f)
             {
                 StartSpin();
@@ -239,7 +243,7 @@ public sealed class RunnerPlayerController : MonoBehaviour
         if (spinSwirlVfx.activeSelf != show)
             spinSwirlVfx.SetActive(show);
 
-        if (show)
+        if (show && !hasV3SpinRibbon)
         {
             float progress = 1f - Mathf.Clamp01(spinTimer / Mathf.Max(0.01f, spinDuration));
             float env = progress < 0.15f ? progress / 0.15f : (progress > 0.85f ? (1f - progress) / 0.15f : 1f);
@@ -543,7 +547,10 @@ public sealed class RunnerPlayerController : MonoBehaviour
         if (crashModel != null)
             crashModel.localRotation = visualRestRotation;
         if (spinSwirlVfx != null)
+        {
+            hasV3SpinRibbon = spinSwirlVfx.GetComponent("SpinRibbon") != null;
             spinSwirlVfx.SetActive(false);
+        }
         SetModelVisible(true);
         UpdateAnimator();
     }

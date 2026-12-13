@@ -528,7 +528,7 @@ public sealed class GameplayVerifierDriver : MonoBehaviour
     private void Step_03_JumpFallLand()
     {
         var st = playerAnim.GetCurrentAnimatorStateInfo(0);
-        if (st.IsName("Jumping")) s3SawJump = true;
+        if (st.IsName("Jumping") || st.IsName("JumpRun")) s3SawJump = true;
         if (st.IsName("Falling")) s3SawFall = true;
         if (st.IsName("Landing"))
         {
@@ -598,7 +598,9 @@ public sealed class GameplayVerifierDriver : MonoBehaviour
     // ---------------- Scenario 4: Spin + Swirl VFX + Air Spin + Repeat ----------------
     private void Step_04_SpinVfx()
     {
-        if (playerAnim.GetCurrentAnimatorStateInfo(0).IsName("Spinning")) s4SawSpin = true;
+        var spinSt = playerAnim.GetCurrentAnimatorStateInfo(0);
+        if (spinSt.IsName("Spinning") || spinSt.IsName("Crash_Spin") || spinSt.IsName("Crash_Spin_Run") || spinSt.IsName("Crash_Spin_Air"))
+            s4SawSpin = true;
 
         if (stepIndex == 0)
         {

@@ -135,7 +135,7 @@ public static class IntegrateV2Animations
         }
     }
 
-    private static void ConfigureAnimImporter(string assetPath)
+    internal static void ConfigureAnimImporter(string assetPath)
     {
         ModelImporter imp = AssetImporter.GetAtPath(assetPath) as ModelImporter;
         if (imp == null)
@@ -175,7 +175,7 @@ public static class IntegrateV2Animations
         }
     }
 
-    private static AnimationClip ExtractAndRemapClip(string fbxPath, string outAnimPath, bool loop, Transform targetRoot, bool isCrab)
+    internal static AnimationClip ExtractAndRemapClip(string fbxPath, string outAnimPath, bool loop, Transform targetRoot, bool isCrab)
     {
         UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(fbxPath);
         AnimationClip srcClip = null;
@@ -546,7 +546,7 @@ public static class IntegrateV2Animations
         toFall.AddCondition(AnimatorConditionMode.Less, -0.1f, "verticalVelocity");
     }
 
-    private static AnimatorStateTransition AddFastTransition(AnimatorState from, AnimatorState to, float duration)
+    internal static AnimatorStateTransition AddFastTransition(AnimatorState from, AnimatorState to, float duration)
     {
         var t = from.AddTransition(to);
         t.hasExitTime = false;

@@ -31,6 +31,7 @@ public sealed class RunnerCrabPatrol : MonoBehaviour
     private float pauseTimer;
     private bool defeated;
     private bool movingToB = true;
+    private bool hasParamMoveRight, hasParamIsSpeed26, hasParamWalkSpeed;
 
     private void Awake()
     {
@@ -45,6 +46,15 @@ public sealed class RunnerCrabPatrol : MonoBehaviour
         {
             baseVisualRotation = visual.localRotation;
             animator = GetComponentInChildren<Animator>(true);
+            if (animator != null)
+            {
+                foreach (AnimatorControllerParameter p in animator.parameters)
+                {
+                    if (p.name == "moveRight") hasParamMoveRight = true;
+                    else if (p.name == "isSpeed26") hasParamIsSpeed26 = true;
+                    else if (p.name == "walkSpeed") hasParamWalkSpeed = true;
+                }
+            }
         }
 
         if (pointA != null && pointB != null)
@@ -104,7 +114,7 @@ public sealed class RunnerCrabPatrol : MonoBehaviour
         }
 
         body.MovePosition(nextPos);
-        UpdateAnimator(true);
+        UpdateAnimator(true, dirSign);
 
         float xzDist = Vector2.Distance(new Vector2(nextPos.x, nextPos.z), new Vector2(currentTarget.x, currentTarget.z));
         if (xzDist < 0.05f)
@@ -157,10 +167,14 @@ public sealed class RunnerCrabPatrol : MonoBehaviour
         Destroy(gameObject);
     }
 
-    private void UpdateAnimator(bool moving)
+    private void UpdateAnimator(bool moving, float dirSign = 1f)
     {
         if (animator == null) return;
         animator.SetBool("isMoving", moving);
+        if (hasParamMoveRight) animator.SetBool("moveRight", dirSign >= 0f);
+        bool speed26 = Mathf.Abs(patrolSpeed - 2.6f) < 0.08f;
+        if (hasParamIsSpeed26) animator.SetBool("isSpeed26", speed26);
+        if (hasParamWalkSpeed) animator.SetFloat("walkSpeed", (speed26 && dirSign >= 0f) ? 1f : patrolSpeed / 2.8f);
     }
 
     private Transform FindVisual()

@@ -103,6 +103,9 @@ MonoBehaviour:
   scuttleYawDegrees: 14
   turnSpeed: 10
   visual: {fileID: 1189188927430876550}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 64
 --- !u!1 &7415558857693008712
 GameObject:
   m_ObjectHideFlags: 0

@@ -296,13 +296,13 @@ MonoBehaviour:
   spinDuration: 0.35
   spinCooldown: 0.3
   spinRadius: 1.35
-  spinSwirlVfx: {fileID: 6045017225064565597}
+  spinSwirlVfx: {fileID: 7595262762068681412}
   swirlSpinSpeed: 1080
   dropShadow: {fileID: 5910996219898758746}
   akuAkuVisual: {fileID: 5340553095113801254}
   jumpAudio: {fileID: 0}
   spinAudio: {fileID: 0}
---- !u!1001 &3960083899647385000
+--- !u!1001 &3778467064274301322
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -310,80 +310,64 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 6049711174820646595}
     m_Modifications:
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.58
-      objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.58
-      objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
+    - target: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
+    - target: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.1
+      value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
+    - target: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
       propertyPath: m_LocalPosition.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
+    - target: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
       propertyPath: m_LocalRotation.w
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
+    - target: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
       propertyPath: m_LocalRotation.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
+    - target: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
       propertyPath: m_LocalRotation.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
+    - target: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
+    - target: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
+    - target: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
+    - target: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7282668524943611637, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
+    - target: {fileID: 6703613521513288526, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
       propertyPath: m_Name
       value: SpinSwirlVFX
-      objectReference: {fileID: 0}
-    - target: {fileID: 7282668524943611637, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
-      propertyPath: m_IsActive
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
---- !u!1 &6045017225064565597 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7282668524943611637, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
-  m_PrefabInstance: {fileID: 3960083899647385000}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &6998687305735981172 stripped
+  m_SourcePrefab: {fileID: 100100000, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
+--- !u!4 &2125140278841453810 stripped
 Transform:
-  m_CorrespondingSourceObject: {fileID: 6329068572237895132, guid: b79a599f8b9406b48872de95dbf67f6a, type: 3}
-  m_PrefabInstance: {fileID: 3960083899647385000}
+  m_CorrespondingSourceObject: {fileID: 2959370818102828408, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
+  m_PrefabInstance: {fileID: 3778467064274301322}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &7595262762068681412 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6703613521513288526, guid: 15cecd534286e8a4f9b3556491c81a9a, type: 3}
+  m_PrefabInstance: {fileID: 3778467064274301322}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5591163703646198221
 PrefabInstance:
@@ -532,7 +516,7 @@ PrefabInstance:
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 595abe52ff29fcb43992b5dc55bdcf71, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 6998687305735981172}
+      addedObject: {fileID: 2125140278841453810}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 595abe52ff29fcb43992b5dc55bdcf71, type: 3}
       insertIndex: -1
